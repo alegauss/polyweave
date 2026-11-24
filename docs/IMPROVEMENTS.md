@@ -54,6 +54,32 @@ verdict, and each gap it met is a filed line.
 
 ## Block P — Music and sound a game can ship
 
+### §PW729 A local voice service beside ElevenLabs
+
+Found trying VoiceStudio 0.5.8 (github.com/debpalash/VoiceStudio) in place of ElevenLabs
+for urdido narration and Jogarei's /tv/ (2026-11-24).
+
+**Today.** `voice.lines` and `sound.speak` resolve `[service]`, but every purchase is
+`S.buy(elevenlabs.SERVICE, ...)` with ElevenLabs' route, key header, mp3 format,
+delivery knobs and credit pricing (`layers/sound/sound_buy.py`). Jogarei worked round it
+with `site/scripts/tv-voice.mjs`, which shells out to the VoiceStudio CLI per line and
+keeps its own cache and manifest outside polyweave's ledger.
+
+**VoiceStudio.** A local backend, address in `%APPDATA%\VoiceStudio\backend.json`
+(default `http://127.0.0.1:3900`, no key on loopback). `POST /generate` takes `text`,
+`profile_id`, `engine`, `language`, `seed`, `instruct`; `POST /v1/audio/speech` is
+OpenAI-compatible. Voices are local profile ids; the engine is chosen per request.
+
+**Wanted.**
+1. A `voicestudio` service: profile id as voice, `engine`, `language` and `seed` in the request, WAV converted to what `[words] voiced` asks.
+2. Price zero and no balance, but the same ledger, records, `retake`, `adopt` and sitting as a bought take.
+3. The record keeps `engine`, `seed` and the model's licence.
+4. Licence is per engine: OmniVoice's weights are CC-BY-NC, VoxCPM2's Apache-2.0 (`voicestudio --json models list`, `license_info`). A non-commercial take is flagged, and refused where the project declares commercial use.
+5. VoxCPM2 took about 3.5 min per 10 s on an 8 GB GPU: a long per-line timeout, and a plan that states time, not price.
+
+**Trap.** `voices design --engine voxcpm2` renders its reference with OmniVoice; design
+through `/generate` with no profile, then clone that output.
+
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them

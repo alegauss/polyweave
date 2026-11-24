@@ -32,6 +32,8 @@
 
 ## Block P — Music and sound a game can ship
 
+- 📋 **PW729** (deps: —) **voice.lines and sound.speak buy only from ElevenLabs, so a local voice service like VoiceStudio cannot be declared** — Each narration line costs credits, and a project that voices lines locally keeps them outside the ledger through its own driver script. → §PW729
+
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them
