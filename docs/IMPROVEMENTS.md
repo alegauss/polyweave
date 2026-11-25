@@ -8,6 +8,71 @@
 
 ## Block D — Fetching from a paid service without surprise
 
+### §PW730 Gating art a person supplied
+
+Jogarei (D:\Git\japode\jogarei), 2026-11-25: buying a 3D TV host (Capi) from the owner's
+own art, a front view the owner drew and supplied, not a picture polyweave bought.
+
+`mesh.buy` refuses a picture `picture.gate` never passed, and `picture.gate` requires
+`--outline`, "the declared silhouette they must match". For owner art there is no other
+silhouette: the drawing is the canon. The call that worked:
+
+```
+polyweave picture.gate --candidates design/3d/capi/front.png --outline design/3d/capi/front.png
+```
+
+It passed with `silhouette_iou: 1.0`, a check that compares the picture with itself and
+so checks nothing; the only real checks left were "a drawing, real alpha, touches no
+edge".
+
+Expected: a way to gate supplied art honestly, e.g. `picture.gate --supplied` (or
+`--outline` optional) that runs the drawing checks (alpha, margin, coverage) and records
+in the gate entry that the outline is the picture itself because a person supplied it,
+so the ledger says what was and was not checked. Workaround: the picture passed as its
+own outline, recorded in jogarei's commit d7d3e7c.
+
+### §PW731 A quote that ignores texture
+
+Jogarei (D:\Git\japode\jogarei), 2026-11-25. The project's `[service.meshy] prices = {
+"meshy-7.1" = 20, "meshy-7.1:textured" = 30 }`.
+
+```
+polyweave purchase.quote --operation mesh.buy --arguments @design/3d/capi/meshy-order.json
+```
+
+with `"texture": true, "model": "meshy-7.1"` in the file answered `price: 20.0, after:
+80.0`: the plain row. The `mesh.buy` that followed with `--texture true` was charged 30
+(balance 1765 to 1735, `expected_credits: 30.0` on the ledger), so the buy itself read
+the textured row and only the quote did not.
+
+Expected: `purchase.quote` prices the arguments as the call would, including `texture`
+(the `<model>:textured` row), so a quote taken before spending matches what the ledger
+then expects. A quote that underprices is how a ceiling gets crossed by surprise.
+
+### §PW732 Meshy's auto-rig and animation library as operations
+
+Jogarei (D:\Git\japode\jogarei), 2026-11-25: after buying a textured mesh of a TV host
+through `mesh.buy`, the next step was Meshy's auto-rig, and polyweave has no operation
+for it.
+
+Meshy's docs (docs.meshy.ai/en/api/rigging, /animation, /pricing, read that day): `POST
+/openapi/v1/rigging` with `input_task_id` (a Meshy task) or `model_url` (a .glb),
+`animation_type` biped or quadruped, `skeleton_template` (meshyrig 24 bones, mixamo,
+blender_rigify_basic_human, ...), `height_meters`; returns `rigged_character_glb_url` /
+`_fbx_url` and basic walk/run animations; 5 credits a request, refunded on failure; the
+face must point +Z; 422 when pose estimation fails. Animations: `POST
+/openapi/v1/animations` with `rig_task_id` and up to 10 `action_ids` from `GET
+/openapi/v1/animations/library` (free), 3 credits an action.
+
+Without an operation the rig would be bought by calling the API directly: outside the
+ledger, the budget and the balance reading either side, which is what polyweave is for.
+The project paused 3D before doing so (jogarei JO188), so no workaround exists.
+
+Expected: `mesh.rig` (from a ledgered mesh's task or a .glb, skeleton and type as
+parameters, the rigged .glb captured with provenance pointing at the mesh it rigs) and
+`mesh.animate` (library actions by id, the library listable for free), both priced and
+ledgered like `mesh.buy`.
+
 ## Block E — One world with the engine
 
 ## Block F — Motion

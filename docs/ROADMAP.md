@@ -8,6 +8,10 @@
 
 ## Block D — Fetching from a paid service without surprise
 
+- 📋 **PW730** (deps: —) **picture.gate cannot pass art a person supplied without a declared outline, so the picture is passed as its own** — Gating owner art means an IoU of the picture with itself, a check that checks nothing and a ledger that says it did. → §PW730
+- 📋 **PW731** (deps: —) **purchase.quote prices mesh.buy at the plain model row even with texture asked, under what the buy is charged** — A quote taken before spending said 20 credits for a mesh the ledger then charged 30, which is how a ceiling is crossed by surprise. → §PW731
+- 📋 **PW732** (deps: —) **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — Meshy rigs a biped for 5 credits and animates it for 3 an action; without an operation that spend escapes the budget and the record. → §PW732
+
 ## Block E — One world with the engine
 
 ## Block F — Motion
