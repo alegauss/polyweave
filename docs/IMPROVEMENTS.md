@@ -117,6 +117,16 @@ verdict, and each gap it met is a filed line.
 
 ## Block O — A person sees and answers
 
+### §PW733 Time-bounded visual panels in video cuts
+
+For Jogarei TV's Steam deals pilot, video.cut can join footage and voice and attach
+selectable subtitles, but its clip schema has no timed graphic over a file clip.
+video.safe_area measures ASS overlays and does not render them. The local pilot uses an
+ASS track burned with FFmpeg after video.cut. Accept a project-owned ASS file or
+positioned graphic with an absolute interval, validate it before rendering, composite it
+in the same encode and record it as a visual input. A test should show a price block
+through its two specified intervals and the uncovered gameplay between them.
+
 ## Block P — Music and sound a game can ship
 
 ### §PW729 A local voice service beside ElevenLabs

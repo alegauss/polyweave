@@ -34,6 +34,8 @@
 
 ## Block O — A person sees and answers
 
+- 📋 **PW733** (deps: —) **A video cut cannot keep a timed price panel visible over gameplay** — Jogarei needs readable deal details over moving trailers without a second export to burn the text in. → §PW733
+
 ## Block P — Music and sound a game can ship
 
 - 📋 **PW729** (deps: —) **voice.lines and sound.speak buy only from ElevenLabs, so a local voice service like VoiceStudio cannot be declared** — Each narration line costs credits, and a project that voices lines locally keeps them outside the ledger through its own driver script. → §PW729
