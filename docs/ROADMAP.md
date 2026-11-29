@@ -32,8 +32,6 @@
 
 ## Block O — A person sees and answers
 
-- 📋 **PW733** (deps: —) **video.cut cannot burn a timed overlay, an .ass track or a placed picture, over its clips** — Text over moving footage, a price, a title or a caption, needs a second ffmpeg pass outside the cut's record and its safe-area check. → §PW733
-
 ## Block P — Music and sound a game can ship
 
 - 📋 **PW735** (deps: PW729 ✅) **voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take** — VoxCPM2 speaks ten seconds in three and a half minutes, so a set started blind can hold the GPU for an afternoon. → §PW735

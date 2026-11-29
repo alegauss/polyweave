@@ -45,6 +45,13 @@ CODES: dict[str, Code] = {
         when="video.cut given a path with no file, or a file that does not parse",
         doors=("name a *.cut.toml under the project", "fix the line the detail names"),
     ),
+    "video.overlay-unsafe": Code(
+        means="an overlay the cut burns in reaches outside the frame or its safe box",
+        when="an [[overlay]] .ass line past its preset's or safe box, or a picture "
+        "overlay off the frame or outside the cut's seconds (§PW733); refused before "
+        "anything is encoded",
+        doors=("move or shrink what the refusal names",),
+    ),
     "video.bad-cut": Code(
         means="a cut declares something it cannot hold",
         when="a key the cut does not take, a size not two even numbers, no clip, a "

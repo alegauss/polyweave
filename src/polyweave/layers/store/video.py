@@ -103,7 +103,12 @@ _VIDEO_KEYS = {
 _TRACK_KEYS = {"language", "title"}
 _VOICE_KEYS = {"file", "at", "track", "gain"}
 _SUBTITLE_KEYS = {"file", "language"}
-_TABLES = {"video", "clip", "track", "voice", "subtitles", "repetition"}
+_TABLES = {"video", "clip", "track", "voice", "subtitles", "repetition", "overlay"}
+
+#: What an `[[overlay]]` burned over the picture takes (§PW733): an `.ass` file timed
+#: by its own lines, held to `preset` or `safe` with its fonts in `fonts`; or a
+#: `picture` shown from `at` to `until` seconds with its top left at `x`, `y` px.
+_OVERLAY_KEYS = {"ass", "fonts", "preset", "safe", "picture", "at", "until", "x", "y"}
 
 #: What `[repetition]` bounds (§PW712), each off where unset: seconds two uses of one
 #: source's footage may share, seconds one source may hold the screen, the least
@@ -214,6 +219,7 @@ def read(source: Path, here: Path) -> dict:
             given="fade_out",
         )
     tracks, voices, subtitles = _spoken(declared, here, total)
+    overlays = _overlays(declared, here, size, total)
     shown = []
     if video.get("library"):
         # Each file clip held to a range a person accepted (§PW714).
@@ -237,7 +243,72 @@ def read(source: Path, here: Path) -> dict:
         "tracks": tracks,
         "voices": voices,
         "subtitles": subtitles,
+        "overlays": overlays,
     }
+
+
+def _overlays(declared: dict, here: Path, size: list, total: float) -> list[dict]:
+    """Each `[[overlay]]`, its file there and its place held to the frame before
+    anything is encoded (§PW733): a price over a trailer was burned by a second ffmpeg
+    pass outside the cut's record, and nothing held it clear of the edges."""
+    from PIL import Image
+
+    from .safe import PRESETS, safe_area
+
+    found = []
+    for index, row in enumerate(_rows(declared, "overlay", _OVERLAY_KEYS, ())):
+        at = f"overlay[{index + 1}]"
+        kind = [k for k in ("ass", "picture") if k in row]
+        if len(kind) != 1:
+            named = " and ".join(kind) or "neither"
+            raise _bad(f"{at} names {named} of ass and picture",
+                       "give one: ass for timed text, picture for a graphic", at=at)
+        file = _filed_at({"file": row[kind[0]]}, here, at)
+        if kind == ["ass"]:
+            preset = str(row.get("preset", "none"))
+            if preset not in PRESETS or set(row) & {"at", "until", "x", "y"}:
+                raise _bad(f"{at} is an .ass overlay with {preset!r} as its preset or "
+                           "a picture's keys",
+                           f"time it in its Dialogue lines and name a preset of "
+                           f"{', '.join(PRESETS)}", at=at, given="preset")
+            held = safe_area(_under(file, here), size=size, preset=preset,
+                             safe=row.get("safe"), fonts=row.get("fonts"),
+                             root=str(here))
+            if not held["passed"]:
+                first = held["crossed"][0]
+                raise PolyweaveError(
+                    "video.overlay-unsafe",
+                    f"{at}: {len(held['crossed'])} line(s) of {Path(file).name} reach "
+                    f"outside the safe box, first {first['text']!r} at "
+                    f"{first['start']:g}s",
+                    "move or shrink those lines; video.safe_area names each and how "
+                    "far it reaches; nothing was encoded",
+                    at=at, given=str(row["ass"]))
+            found.append({"kind": "ass", "file": file,
+                          "fonts": here / row["fonts"] if row.get("fonts") else None})
+            continue
+        start, end = _number(row, "at", 0.0, at), _number(row, "until", total, at)
+        x, y = int(_number(row, "x", 0, at)), int(_number(row, "y", 0, at))
+        with Image.open(file) as opened:
+            width, height = opened.size
+        if end <= start or end > total + 1e-6 or x + width > size[0] or (
+                y + height > size[1]):
+            raise PolyweaveError(
+                "video.overlay-unsafe",
+                f"{at}: {Path(file).name} ({width}x{height} at {x},{y}, {start:g}s to "
+                f"{end:g}s) is not inside the {size[0]}x{size[1]} frame and the cut's "
+                f"{total:g}s",
+                "place it inside the frame, from a second before until to one no "
+                "later than the cut's end; nothing was encoded",
+                at=at, given=str(row["picture"]))
+        found.append({"kind": "picture", "file": file, "at": start, "until": end,
+                      "x": x, "y": y})
+    return found
+
+
+def _under(file: Any, here: Path) -> str:
+    """A file under the project as the path an operation takes."""
+    return Path(file).resolve().relative_to(here.resolve()).as_posix()
 
 
 def _clip(clip: dict, index: int, here: Path, fps: float, clips: list,
@@ -585,7 +656,8 @@ def _slice(cut: dict, window: tuple[float, float]) -> tuple[dict, float]:
     return {**cut, "clips": clips, "seconds": seconds,
             "music_from": cut["music_from"] + shift, "fade_at": fade_from - shift,
             "voices": voices,
-            "subtitles": [{**one, "shift": shift} for one in cut["subtitles"]]}, shift
+            "subtitles": [{**one, "shift": shift} for one in cut["subtitles"]],
+            "overlay_shift": shift}, shift
 
 
 def _mixed(sounds: list[str]) -> str:
@@ -593,6 +665,40 @@ def _mixed(sounds: list[str]) -> str:
     if len(sounds) == 1:
         return f"{sounds[0]}anull"
     return f"{''.join(sounds)}amix=inputs={len(sounds)}:normalize=0:duration=longest"
+
+
+def _filter_path(path: Any) -> str:
+    """A file as a filter option reads it inside single quotes: forward slashes, and
+    the drive's colon escaped, which ffmpeg would otherwise take for an option's end."""
+    return str(path).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+
+
+def _overlaid(cut: dict, joined: str, count: int, inputs: list, graph: list
+              ) -> tuple[str, int]:
+    """Each `[[overlay]]` burned over the joined picture, in order (§PW733), before
+    the end's fade so it fades with the picture. A review slice starts `overlay_shift`
+    seconds into the cut, so an `.ass` overlay reads the cut's own time and a
+    picture's interval is moved by it."""
+    shift = float(cut.get("overlay_shift") or 0.0)
+    total = cut["seconds"]
+    for k, over in enumerate(cut.get("overlays") or ()):
+        into = f"over{k}"
+        if over["kind"] == "ass":
+            fonts = (f":fontsdir='{_filter_path(over['fonts'])}'" if over.get("fonts")
+                     else "")
+            ahead, back = ((f"setpts=PTS+{shift:.6f}/TB,", ",setpts=PTS-STARTPTS")
+                           if shift else ("", ""))
+            graph.append(f"[{joined}]{ahead}ass=filename='{_filter_path(over['file'])}'"
+                         f"{fonts}{back}[{into}]")
+        else:
+            inputs.extend(["-loop", "1", "-t", f"{total:.6f}", "-i", str(over["file"])])
+            start, end = over["at"] - shift, over["until"] - shift
+            graph.append(f"[{count}:v]format=rgba[pic{k}]")
+            graph.append(f"[{joined}][pic{k}]overlay=x={over['x']}:y={over['y']}:"
+                         f"enable='between(t,{start:.6f},{end:.6f})'[{into}]")
+            count += 1
+        joined = into
+    return joined, count
 
 
 def _command(cut: dict, target: Path, here: Path) -> list[str]:
@@ -623,9 +729,10 @@ def _command(cut: dict, target: Path, here: Path) -> list[str]:
     ending = (
         f",fade=t=out:st={fade_at:.6f}:d={cut['fade_out']:.6f}" if fades else ""
     )
+    count = len(cut["clips"])
+    joined, count = _overlaid(cut, joined, count, inputs, graph)
     graph.append(f"[{joined}]trim=duration={total:.6f}{ending}[vout]")
     sounds: list[str] = []
-    count = len(cut["clips"])
     if cut["music"]:
         # Looped where the bed is shorter than the cut it lies under (§PW671).
         looped = ["-stream_loop", "-1"] if cut.get("music_loop") else []
@@ -1041,6 +1148,9 @@ def cut(
                for one in declared["voices"]]
     inputs += [provenance.source("subtitles", one["file"], root=here)
                for one in declared["subtitles"]]
+    # What is burned over the picture is a visual input like the footage (§PW733).
+    inputs += [provenance.source("overlay", one["file"], root=here)
+               for one in declared.get("overlays") or ()]
     record = provenance.write(
         provenance.build(
             "capture",

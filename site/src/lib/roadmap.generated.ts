@@ -39,7 +39,7 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "L", title: "What a run leaves as evidence", open: 0 },
   { block: "M", title: "What a game needs beyond the look", open: 0 },
   { block: "N", title: "Pictures held to a canon", open: 0 },
-  { block: "O", title: "A person sees and answers", open: 1 },
+  { block: "O", title: "A person sees and answers", open: 0 },
   { block: "P", title: "Music and sound a game can ship", open: 1 },
   { block: "Q", title: "Words held to the world", open: 0 },
   { block: "R", title: "Levels measured before a person plays them", open: 1 },
@@ -57,13 +57,6 @@ export const generatedTasks: GeneratedTask[] = [
     block: "B",
     symptom: "No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet",
     why: "urdido cannot pin a shot to a named thing in a trailer without an agent reading frames by hand, and picture.describe would bill every frame.",
-    deps: [],
-  },
-  {
-    id: "PW733",
-    block: "O",
-    symptom: "video.cut cannot burn a timed overlay, an .ass track or a placed picture, over its clips",
-    why: "Text over moving footage, a price, a title or a caption, needs a second ffmpeg pass outside the cut's record and its safe-area check.",
     deps: [],
   },
   {

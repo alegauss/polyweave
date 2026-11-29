@@ -515,6 +515,7 @@
 - ✅ **PW601** **a model's sitting shows it from fixed angles only, so a person never turns it to see its other sides** — A member carries its .glb, attached from its still's record, and the review page turns it in 3D beside the still; an answer names the wrong view (design recorded in `gui/packages/ui/src/Model.tsx`).
 - ✅ **PW617** **a server test reads the operation registry before anything loads it, so it fails alone or on an unlucky xdist worker** — A session fixture loads the operation registry before any test reads it, so a test run alone or on any xdist worker finds every operation.
 - ✅ **PW620** **a person looking at a sheet can accept, send back or relax a failed bound, but never set the target a bound must reach** — A Redo on the page sets each predicate's target beside the sheet, and a target can be a share of the way to a concept measure's ideal.
+- ✅ **PW733** **video.cut cannot burn a timed overlay, an .ass track or a placed picture, over its clips** — video.cut burns [[overlay]] .ass tracks and placed pictures in its own encode, held to the safe box first, on the cut's clock in a review (design recorded in `docs/specs/video.md`).
 
 ## Block P — Music and sound a game can ship
 

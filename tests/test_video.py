@@ -910,3 +910,133 @@ def test_a_late_window_is_cut_from_its_own_clips_and_matches_the_whole(tmp_path)
         span = window[1] - window[0] - 0.1
         heard, kept = _loudness(part, 0.0, span), _loudness(whole, window[0], span)
         assert heard == pytest.approx(kept, rel=0.2, abs=50), window
+
+
+# -- an overlay burned over the picture (§PW733) -------------------------------------
+
+GREY = (90, 90, 90)
+
+
+def _still_at(movie: Path, at: float) -> np.ndarray:
+    import subprocess
+
+    raw = subprocess.run(
+        [shutil.which("ffmpeg"), "-v", "error", "-ss", f"{at}", "-i", str(movie),
+         "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(36, 64, 3)
+
+
+def _pixel(movie: Path, at: float, x: int, y: int) -> tuple[int, int, int]:
+    return tuple(int(v) for v in _still_at(movie, at)[y, x])
+
+
+def _overlay_project(tmp_path: Path, overlays: str, clips: str = "") -> Path:
+    here = _project(tmp_path)
+    Image.new("RGB", (64, 36), GREY).save(here / "grey.png")
+    Image.new("RGBA", (16, 16), (255, 255, 255, 255)).save(here / "price.png")
+    (here / "o.cut.toml").write_text(
+        '[video]\nsize = [64, 36]\nfps = 10\n\n'
+        + (clips or '[[clip]]\nstill = "grey.png"\nlength = 3.0\n') + "\n" + overlays,
+        encoding="utf-8")
+    return here
+
+
+@needs_ffmpeg
+def test_a_picture_overlay_shows_through_its_intervals_and_not_between(tmp_path):
+    here = _overlay_project(
+        tmp_path,
+        '[[overlay]]\npicture = "price.png"\nat = 0.0\nuntil = 1.0\nx = 0\ny = 0\n\n'
+        '[[overlay]]\npicture = "price.png"\nat = 2.0\nuntil = 3.0\nx = 40\ny = 10\n')
+    said = video.cut(QUIET, "o.cut.toml", root=str(here))
+    movie = here / said["file"]
+    assert min(_pixel(movie, 0.5, 5, 5)) > 220
+    assert max(_pixel(movie, 1.5, 5, 5)) < 140
+    assert max(_pixel(movie, 1.5, 45, 15)) < 140
+    assert min(_pixel(movie, 2.5, 45, 15)) > 220
+    from polyweave.kernel import provenance
+
+    record = provenance.read(said["file"], here)
+    assert "overlay" in {one["role"] for one in record["inputs"]}
+
+
+@needs_ffmpeg
+def test_a_review_window_starting_mid_cut_keeps_the_overlay_on_the_cut_s_clock(
+    tmp_path
+):
+    here = _overlay_project(
+        tmp_path,
+        '[[overlay]]\npicture = "price.png"\nat = 2.5\nuntil = 3.5\nx = 0\ny = 0\n',
+        clips='[[clip]]\nstill = "grey.png"\nlength = 2.0\n\n'
+              '[[clip]]\nstill = "grey.png"\nlength = 2.0\n')
+    said = video.cut(QUIET, "o.cut.toml", interval=[2.2, 3.0], root=str(here))
+    movie = here / said["file"]
+    assert max(_pixel(movie, 0.05, 5, 5)) < 140  # 2.25s in the cut: not yet
+    assert min(_pixel(movie, 0.5, 5, 5)) > 220  # 2.7s: shown
+
+
+def test_an_overlay_off_the_frame_is_refused_before_anything_is_encoded(tmp_path):
+    here = _overlay_project(
+        tmp_path, '[[overlay]]\npicture = "price.png"\nat = 0.0\nuntil = 1.0\n'
+        'x = 56\ny = 0\n')
+    with pytest.raises(PolyweaveError) as refused:
+        video.read(here / "o.cut.toml", here)
+    assert refused.value.code == "video.overlay-unsafe"
+    (here / "o.cut.toml").write_text(
+        (here / "o.cut.toml").read_text("utf-8").replace("x = 56", "x = 0")
+        .replace("until = 1.0", "until = 9.0"), "utf-8")
+    with pytest.raises(PolyweaveError) as late:
+        video.read(here / "o.cut.toml", here)
+    assert late.value.code == "video.overlay-unsafe"
+
+
+ASS = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 64
+PlayResY: 36
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, \
+BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, \
+BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,14,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,\
+0,0,1,0,0,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,{\\pos(32,18)}$9
+"""
+
+
+def test_an_ass_overlay_reaching_past_the_frame_is_refused(tmp_path):
+    here = _overlay_project(tmp_path, '[[overlay]]\nass = "price.ass"\n')
+    (here / "price.ass").write_text(ASS.replace("\\pos(32,18)", "\\pos(300,300)"),
+                                    encoding="utf-8")
+    with pytest.raises(PolyweaveError) as refused:
+        video.read(here / "o.cut.toml", here)
+    assert refused.value.code == "video.overlay-unsafe"
+    assert "$9" in refused.value.message
+
+
+def _burns_ass() -> bool:
+    import subprocess
+
+    if not shutil.which("ffmpeg"):
+        return False
+    said = subprocess.run([shutil.which("ffmpeg"), "-hide_banner", "-filters"],
+                          capture_output=True, text=True, check=False).stdout
+    return any(line.split()[1:2] == ["ass"] for line in said.splitlines())
+
+
+@pytest.mark.skipif(not _burns_ass(), reason="needs ffmpeg built with libass")
+def test_an_ass_overlay_is_burned_in_on_its_own_lines_times(tmp_path):
+    here = _overlay_project(tmp_path, '[[overlay]]\nass = "price.ass"\n')
+    (here / "price.ass").write_text(ASS, encoding="utf-8")
+    said = video.cut(QUIET, "o.cut.toml", root=str(here))
+    movie = here / said["file"]
+
+    def bright(at: float) -> int:
+        return int((_still_at(movie, at)[6:30, 12:52].min(axis=2) > 200).sum())
+
+    assert bright(0.5) > 5
+    assert bright(1.5) == 0

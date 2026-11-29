@@ -52,25 +52,6 @@ verdict, and each gap it met is a filed line.
 
 ## Block O — A person sees and answers
 
-### §PW733 A timed overlay burned in by video.cut
-
-Found in Jogarei TV's Steam deals pilot (2026-11): a price block had to stay readable
-over a moving trailer. `video.cut` joins footage and voice and muxes subtitles as a
-selectable `mov_text` track (`layers/store/video.py`), but has nothing that burns a
-graphic over a clip, so the pilot burned an ASS track with FFmpeg after the cut, outside
-its record. The same gap holds for any title, caption or lower third.
-
-Wanted: an overlay table in the `.cut.toml`, either a project-owned `.ass` file or a
-placed picture with an absolute interval, composited in the same encode and recorded as
-a visual input. The table is a format change, so it goes in `docs/specs/video.md`. An
-`.ass` overlay is held, before encoding, to the check `video.safe_area` already runs
-(`layers/store/safe.py`), and an interval preview (PW713) shifts the overlay with the
-rest. Subtitles stay muxed.
-
-Tests: a block shown through its two intervals with the uncovered footage between them,
-an overlay outside the safe box refused before ffmpeg runs, and a preview window that
-starts mid-overlay.
-
 ### §PW734 A local vision description of each frame
 
 Found in urdido (UR93, 2026-11-29), from Jogarei's Radar de Ofertas. To pin "olha o

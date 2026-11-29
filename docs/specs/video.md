@@ -182,6 +182,33 @@ file that is not there is `video.no-source`. The answer names the `tracks`, the 
 add `audio_tracks` and `subtitle_tracks`, and the record names every voice and subtitle
 file as an input.
 
+**What is burned over the picture is an `[[overlay]]`** (§PW733). Subtitles stay a
+selectable track; a price, a title or a lower third that must be seen is burned in, in the
+same encode:
+
+```toml
+[[overlay]]
+ass    = "overlays/price.ass"   # timed by its own Dialogue lines, in the cut's seconds
+preset = "none"                 # the safe box it is held to, as video.safe_area's
+fonts  = "fonts"                # optional: where its fonts are, for libass and the check
+
+[[overlay]]
+picture = "overlays/badge.png"  # a graphic, its alpha kept
+at = 2.0                        # shown from this second of the cut
+until = 6.0                     # to this one
+x = 40                          # its top left, in px of [video] size
+y = 24
+```
+
+Overlays are composited over the joined clips in their order, before the end's fade, so
+they fade with the picture. An `.ass` overlay is measured by `video.safe_area` at the
+cut's size against its `preset` (`none`, the frame, unless named) or `safe` box before
+anything is encoded, and a picture must fit the frame and lie inside the cut's seconds;
+either refusal is `video.overlay-unsafe`, naming the first line or the picture's box. One
+that names both or neither of `ass` and `picture`, or an `.ass` with a picture's keys, is
+`video.bad-cut`. A review window (§PW713) keeps each overlay on the cut's clock. The
+record names each overlay file as an `overlay` input.
+
 ## Building
 
 `video.cut(source, out=, root=)` makes one ffmpeg call: each clip trimmed from its run,
