@@ -91,3 +91,81 @@ def test_the_same_shape_anywhere_in_any_frame_passes(tmp_path):
     found = picture.gate(["big.png"], "outline.png", root=where)
     assert found["chosen"] == "big.png"
     assert found["candidates"][0]["silhouette_iou"] > 0.97
+
+
+# -- a person's own art, with no outline but itself (§PW730) -------------------------
+
+
+def test_a_persons_own_drawing_passes_with_the_silhouette_named_unchecked(tmp_path):
+    where = project(tmp_path)
+    drawn(where / "capi.png", TALL)
+    found = picture.gate(["capi.png"], supplied=True, root=where)
+    assert found["chosen"] == "capi.png"
+    one = found["candidates"][0]
+    assert one["outline"] == "supplied"
+    assert one["silhouette_iou"] is None
+    assert any(u.startswith("silhouette:") for u in one["unchecked"])
+    beside = json.loads((where / "capi.gate.json").read_text(encoding="utf-8"))
+    assert (beside["passed"], beside["outline"]) == (True, "supplied")
+    [logged] = picture.gates(root=where)
+    assert logged["outline"] == "supplied"
+
+
+def test_supplied_art_is_still_held_to_the_drawing_checks(tmp_path):
+    where = project(tmp_path)
+    drawn(where / "photo.png", WIDE, ground=(255, 255, 255, 255))
+    found = picture.gate(["photo.png"], supplied=True, root=where)
+    assert found["chosen"] is None
+    assert any("not a drawing" in f for f in found["candidates"][0]["failed"])
+
+
+def test_a_picture_polyweave_made_is_refused_as_supplied(tmp_path):
+    from polyweave.kernel import provenance
+    from polyweave.kernel.errors import PolyweaveError
+
+    where = project(tmp_path)
+    drawn(where / "made.png", TALL)
+    provenance.sidecar(where / "made.png", where).parent.mkdir(parents=True,
+                                                               exist_ok=True)
+    provenance.sidecar(where / "made.png", where).write_text("{}", encoding="utf-8")
+    try:
+        picture.gate(["made.png"], supplied=True, root=where)
+    except PolyweaveError as refused:
+        assert refused.code == "picture.not-supplied"
+        assert "made by a polyweave operation" in refused.message
+    else:
+        raise AssertionError("a recorded picture passed as a person's own")
+    assert not (where / "made.gate.json").exists()
+
+
+def test_a_bought_picture_is_refused_as_supplied(tmp_path):
+    from polyweave.kernel.errors import PolyweaveError
+    from polyweave.services import purchase
+
+    where = project(tmp_path, '[service]\nbase = "https://api.ideogram.ai"\n')
+    drawn(tmp_path / "scratch" / "src.png", TALL)
+    purchase.capture(tmp_path / "scratch" / "src.png", out="bought.png",
+                     task_id="default:1", bought="image", root=where)
+    try:
+        picture.gate(["bought.png"], supplied=True, root=where)
+    except PolyweaveError as refused:
+        assert refused.code == "picture.not-supplied"
+        assert "bought through polyweave" in refused.message
+    else:
+        raise AssertionError("a bought picture passed as a person's own")
+
+
+def test_an_outline_and_supplied_together_or_neither_is_refused(tmp_path):
+    from polyweave.kernel.errors import PolyweaveError
+
+    where = project(tmp_path)
+    drawn(where / "a.png", WIDE)
+    for given, code in (({}, "fetch.missing-field"),
+                        ({"outline": "outline.png", "supplied": True},
+                         "fetch.bad-choice")):
+        try:
+            picture.gate(["a.png"], root=where, **given)
+        except PolyweaveError as refused:
+            assert refused.code == code
+        else:
+            raise AssertionError(f"{given} was not refused")

@@ -73,6 +73,12 @@ CODES: dict[str, Code] = {
         doors=("choose another shot with stock.find",
                "put the file back where [stock] dir keeps it"),
     ),
+    "picture.not-supplied": Code(
+        means="a picture gated as a person's own art was made by polyweave",
+        when="picture.gate with supplied = true on a picture the ledger bought or an "
+        "operation recorded (§PW730)",
+        doors=("gate it against the declared outline",),
+    ),
     "picture.vision-not-local": Code(
         means="[vision] url is not this machine, and a picture is checked only locally",
         when="picture.faults with a vision server elsewhere (§PW696)",

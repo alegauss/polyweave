@@ -28,7 +28,7 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "A", title: "What a tool call costs the turn", open: 0 },
   { block: "B", title: "Seeing the result cheaply", open: 1 },
   { block: "C", title: "The asset compiler", open: 0 },
-  { block: "D", title: "Fetching from a paid service without surprise", open: 3 },
+  { block: "D", title: "Fetching from a paid service without surprise", open: 2 },
   { block: "E", title: "One world with the engine", open: 0 },
   { block: "F", title: "Motion", open: 0 },
   { block: "G", title: "Geometry as a declaration", open: 0 },
@@ -57,13 +57,6 @@ export const generatedTasks: GeneratedTask[] = [
     block: "B",
     symptom: "No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet",
     why: "urdido cannot pin a shot to a named thing in a trailer without an agent reading frames by hand, and picture.describe would bill every frame.",
-    deps: [],
-  },
-  {
-    id: "PW730",
-    block: "D",
-    symptom: "picture.gate cannot pass art a person supplied without a declared outline, so the picture is passed as its own",
-    why: "Gating owner art means an IoU of the picture with itself, a check that checks nothing and a ledger that says it did.",
     deps: [],
   },
   {

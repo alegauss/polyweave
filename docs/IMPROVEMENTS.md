@@ -8,35 +8,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-### §PW730 Gating art a person supplied
-
-Jogarei (D:\Git\japode\jogarei), 2026-11-25: buying a 3D TV host (Capi) from the owner's
-own art, a front view the owner drew and supplied, not a picture polyweave bought.
-
-`mesh.buy` refuses a picture `picture.gate` never passed, and `picture.gate` requires
-`--outline`, "the declared silhouette they must match". For owner art there is no other
-silhouette: the drawing is the canon. The call that worked:
-
-```
-polyweave picture.gate --candidates design/3d/capi/front.png --outline design/3d/capi/front.png
-```
-
-It passed with `silhouette_iou: 1.0`, a check that compares the picture with itself and
-so checks nothing; the only real checks left were "a drawing, real alpha, touches no
-edge".
-
-Expected: a way to gate supplied art honestly, e.g. `picture.gate --supplied` (or
-`--outline` optional) that runs the drawing checks (alpha, margin, coverage) and records
-in the gate entry that the outline is the picture itself because a person supplied it,
-so the ledger says what was and was not checked. Workaround: the picture passed as its
-own outline, recorded in jogarei's commit d7d3e7c.
-
-Guard: an agent could call `supplied` on a picture it bought and skip the silhouette,
-which is an agent passing its own look. So `supplied` is refused where the picture's
-lineage reaches a purchase (what `provenance.generated` already computes), `mesh.buy`'s
-`views` are gated the same way, and the gate entry says `outline: supplied`. Tests:
-owner art passes with that entry; a bought picture under `supplied` is refused.
-
 ### §PW731 A quote that re-derives the price row
 
 Jogarei (D:\Git\japode\jogarei), 2026-11-25. The project's `[service.meshy] prices = {

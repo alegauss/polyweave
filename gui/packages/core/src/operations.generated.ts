@@ -1543,7 +1543,9 @@ export interface PictureGateArgs {
   /** the pictures bought for one asset, by path */
   candidates: unknown[]
   /** the declared silhouette they must match */
-  outline: string
+  outline?: string
+  /** a person's own art, its own outline; refused if polyweave made it; default false */
+  supplied?: boolean
   /** the asset family whose canon they are held to */
   family?: string
   /** the project the paths resolve against; default "." */

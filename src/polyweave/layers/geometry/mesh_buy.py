@@ -198,9 +198,10 @@ def _gated(source: Path, here: Path) -> None:
         f"{source.name} has not passed picture.gate"
         + ("" if verdict else ", or was never put through it")
         + (", or changed since it was" if verdict and not seen else ""),
-        "run picture.gate on it against the declared outline and buy from the one it "
-        "chooses, or have a person promote it from the review page's refused lane; a "
-        "silhouette is settled on the picture before the mesh is paid for",
+        "run picture.gate on it against the declared outline (or with supplied = true "
+        "for a person's own drawing) and buy from the one it chooses, or have a "
+        "person promote it from the review page's refused lane; a silhouette is "
+        "settled on the picture before the mesh is paid for",
     )
 
 

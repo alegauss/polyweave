@@ -262,6 +262,15 @@ it. **No taste enters the choice**: of those that pass, the highest IoU is `chos
 person wants to choose, that is a verdict sheet. How many pictures an attempt may buy is
 bounded by the ceiling, never by the agent deciding one more is worth it.
 
+**A person's own drawing is its own outline** (§PW730). Art the owner drew and gave has no
+declared silhouette beside it, and passing it as its own outline scored an IoU of 1.0 that
+checked nothing. `supplied = true` takes the place of `outline`: steps 1, 2 and 4 run, step
+3 does not, and each answer says `outline: "supplied"` and names the silhouette under
+`unchecked`, so the gate entry `mesh.buy` reads says what was and was not held. It is
+refused with `picture.not-supplied` for a picture polyweave made: one whose bytes the
+ledger bought, or one with a provenance record, since an operation wrote it. Passing a
+picture the agent made with nothing to match would be the agent passing its own look.
+
 ### The letters are read back
 
 Lettering is what the picture service does best and the one defect no palette or silhouette

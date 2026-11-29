@@ -611,8 +611,11 @@ def describe_picture(
 @operation("picture.gate")
 def gate(
     candidates: Annotated[list, Param("the pictures bought for one asset, by path")],
-    outline: Annotated[str, Param("the declared silhouette they must match")],
+    outline: Annotated[str, Param("the declared silhouette they must match")] = None,
     *,
+    supplied: Annotated[
+        bool, Param("a person's own art, its own outline; refused if polyweave made it")
+    ] = False,
     family: Annotated[
         str, Param("the asset family whose canon they are held to")
     ] = None,
@@ -626,6 +629,11 @@ def gate(
     from its family's canon. A picture costs cents and a mesh thirty credits, so this
     is where the outline is refused.
 
+    `supplied` gates a person's own drawing, which is its own canon (§PW730): every
+    check but the outline runs, and the entry says `outline: supplied` and names the
+    silhouette as unchecked. A picture polyweave made, bought or drawn, is refused,
+    since passing it unmatched would be an agent passing its own look.
+
     **A failure is a record, not a re-roll**: each candidate's failures are written
     beside it as `<name>.gate.json`, with the prompt it was bought with, so the next
     prompt is corrected from them. **No taste enters the choice**: of those that pass,
@@ -637,10 +645,11 @@ def gate(
 
     config = load(root)
     here = config.root
+    _outline_or_supplied(outline, supplied, candidates, here)
     coverage = config.tolerances().subject_coverage
     floor = config.tolerances().alpha_floor
     styled = style.in_force(config, family) is not None
-    framed_outline = _framed(here / outline, config)
+    framed_outline = None if supplied else _framed(here / outline, config)
     looked = []
     for candidate in candidates:
         path = here / candidate
@@ -657,7 +666,8 @@ def gate(
             failed.append(f"runs off the {', '.join(edges)} of the frame")
         # Shapes compared framed alike (§PW194): a service draws its subject where it
         # likes in the frame, and a render fills its own, so raw IoU measured placement.
-        held = shape.check(
+        # A person's own drawing has no outline but itself, so nothing is compared.
+        held = {"holds": True, "silhouette_iou": None} if supplied else shape.check(
             str(_framed(path, config)), against=str(framed_outline), root=here
         )
         if not held["holds"]:
@@ -684,8 +694,12 @@ def gate(
         ]
         if drifted and not drifted["judged"]:
             unchecked.append(f"style: {drifted['floor']}")
+        if supplied:
+            unchecked.append("silhouette: a person supplied the picture, so it is its "
+                             "own outline and was matched against nothing")
         found = {
             "picture": candidate,
+            **({"outline": "supplied"} if supplied else {}),
             "passed": not failed,
             "silhouette_iou": held["silhouette_iou"],
             "failed": failed,
@@ -709,17 +723,57 @@ def gate(
         _written_against(path, found, here)
         looked.append(found)
     passing = [one for one in looked if one["passed"]]
-    chosen = max(passing, key=lambda one: one["silhouette_iou"]) if passing else None
+    chosen = (max(passing, key=lambda one: one["silhouette_iou"] or 0.0) if passing
+              else None)
+    why = ("the first that passed, a person's own art with no outline to rank by"
+           if supplied else "the highest silhouette IoU of those that passed")
     answer = {
         "chosen": chosen["picture"] if chosen else None,
-        "why": "the highest silhouette IoU of those that passed"
-        if chosen
-        else "none passed; each one's failures are written beside it",
+        "why": why if chosen else "none passed; each one's failures are written "
+        "beside it",
         "candidates": looked,
         "not_checked": list(style.NOT_CHECKED[:1]),
     }
-    answer["id"] = _logged(answer, outline=outline, family=family, config=config)
+    answer["id"] = _logged(answer, outline="supplied" if supplied else outline,
+                           family=family, config=config)
     return answer
+
+
+def _outline_or_supplied(outline, supplied: bool, candidates, here) -> None:
+    """One of an outline or a person's word that the art is theirs, and that word
+    refused for a picture polyweave made (§PW730).
+
+    The ledger holding its bytes says it was bought; a record beside it says an
+    operation wrote it, bought or drawn. Either way an agent made it, and passing it
+    with nothing to match would be an agent passing its own look.
+    """
+    if bool(outline) == bool(supplied):
+        raise PolyweaveError(
+            "fetch.missing-field" if not outline else "fetch.bad-choice",
+            "a gate holds pictures to an outline, or takes a person's own art as its "
+            "own; this call gave " + ("neither" if not outline else "both"),
+            "pass outline, the declared silhouette, or supplied = true for art a "
+            "person drew and gave",
+            given="supplied" if outline else None,
+        )
+    if not supplied:
+        return
+    for candidate in candidates:
+        path = here / candidate
+        if not path.is_file():
+            continue
+        bought = purchase.find(provenance.sha256_of(path)[0], root=here)
+        recorded = provenance.sidecar(path, here).is_file()
+        if bought or recorded:
+            raise PolyweaveError(
+                "picture.not-supplied",
+                f"{candidate} was " + ("bought through polyweave" if bought
+                                       else "made by a polyweave operation")
+                + ", so it is not a person's own art",
+                "gate it against the declared outline instead; supplied is for a "
+                "drawing a person made and gave",
+                given=str(candidate),
+            )
 
 
 #: Every gate's answer, one line each, so the page can show the refused beside the kept
