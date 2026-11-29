@@ -36,7 +36,7 @@ from polyweave.kernel.errors import PolyweaveError
 from polyweave.layers.words.world import ENTITY, WORLD, from_world
 from polyweave.services import client, purchase
 from polyweave.services import service as S
-from polyweave.services.meshy import MOST_VIEWS, SKELETONS
+from polyweave.services.meshy import MOST_ACTIONS, MOST_VIEWS, SKELETONS
 
 
 @operation("mesh.buy", kind="fetch", injects=("report",), spends=True)
@@ -232,6 +232,99 @@ def rig(
               "engine": {"name": name, "model": "rig"}, "details": {"rig": rigged}},
     )
     return S.buy(adapter, order, report)
+
+
+@operation("mesh.animate", kind="fetch", injects=("report",), spends=True)
+def animate(
+    report=None,
+    rig: Annotated[str, Param("a rigged .glb mesh.rig wrote")] = None,
+    actions: Annotated[
+        list, Param("library action ids, one to ten; none lists the library free")
+    ] = (),
+    out: Annotated[str, Param("where the animated .glb lands")] = None,
+    *,
+    search: Annotated[str, Param("with no actions: words to find actions by")] = "",
+    service: Annotated[str, purchase.SERVICE] = None,
+    root: Annotated[str, Param("the project whose ledger this is")] = ".",
+) -> dict:
+    """Animate a rig with library actions, priced per action by the `animate` row.
+
+    With no actions, the service's library is answered for nothing: each action's
+    id, name, category and rig (§PW732).
+    """
+    config = load(root)
+    here = config.root
+    name = config.service(service, model="animate")
+    about = config.services()[name]
+    base, key = _reached(name, about)
+    adapter = _rigger(base, name)
+    held = here / str(rig or "")
+    record = _rigged_record(held, rig, here)
+    if not actions:
+        from polyweave.services import meshy
+
+        kind = ((record or {}).get("details") or {}).get("rig", {}).get("kind", "")
+        return {"actions": meshy.library(base, key, search, kind), "spent": False}
+    if record is None:
+        raise PolyweaveError(
+            "fetch.no-reference",
+            f"{rig} is not a rig mesh.rig made on {name}",
+            "rig the mesh with mesh.rig first, and animate the .glb it wrote",
+            given=rig,
+        )
+    if len(actions) > MOST_ACTIONS or len(set(actions)) != len(actions):
+        raise PolyweaveError(
+            "fetch.bad-choice",
+            f"{len(actions)} actions were asked, and one task takes one to "
+            f"{MOST_ACTIONS}, none twice",
+            f"split them into tasks of at most {MOST_ACTIONS}",
+            given=str(len(actions)),
+        )
+    if not out or Path(out).suffix.lower() != ".glb" or here / out == held:
+        raise PolyweaveError(
+            "fetch.missing-field",
+            "an animation is written to a .glb of its own beside the rig",
+            "pass out, a new .glb path under the project",
+            given=out,
+        )
+    priced = _animate_priced({"actions": actions, "service": name}, config)
+    task = str(record["task_id"]).removeprefix(f"{name}:")
+    of = provenance.relative(held, here)
+    order = S.Order(
+        service=name, base=base, key=key, price=priced["price"], root=here,
+        asked={"route": "animate", "task": task, "actions": list(actions)},
+        kept={"out": out, "reference": of, "bought": "mesh",
+              "engine": {"name": name, "model": "animate"},
+              "details": {"animate": {"of": of,
+                                      "actions": [int(one) for one in actions]}}},
+        priced=priced,
+    )
+    return S.buy(adapter, order, report)
+
+
+def _rigged_record(held: Path, rig, here: Path) -> dict | None:
+    """The ledger entry of a rig mesh.rig bought, by the bytes at `held`, or None."""
+    if not rig or not held.is_file():
+        return None
+    entry = purchase.find(provenance.sha256_of(held)[0], root=here) or {}
+    try:
+        record = provenance.read(str(held), root=here)
+    except PolyweaveError:
+        return None
+    if (record.get("engine") or {}).get("model") != "rig" or not entry.get("task_id"):
+        return None
+    return {**record, "task_id": entry["task_id"]}
+
+
+@purchase.priced_by("mesh.animate")
+def _animate_priced(args: dict, config) -> dict:
+    """What an animation costs: the `animate` row for each action (§PW732)."""
+    name = config.service(args.get("service") or None, model="animate")
+    each = client.priced(name, config.services()[name].get("prices") or {}, "animate",
+                         None, bought="action")["price"]
+    count = max(1, len(args.get("actions") or ()))
+    return {"service": name, "model": "animate", "per": "action", "rate": each,
+            "count": count, "price": round(each * count, 6)}
 
 
 def _rigger(base: str, name: str) -> S.Service:

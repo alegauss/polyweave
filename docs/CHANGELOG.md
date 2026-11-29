@@ -108,7 +108,7 @@
 - ✅ **PW726** **stock.find answers a hit a media library already rejected as if it were a new candidate** — stock.find library= marks each hit a media library holds with its rights, accepted and rejected ranges and the reason it was refused, and drops none.
 - ✅ **PW730** **picture.gate cannot pass art a person supplied without a declared outline, so the picture is passed as its own** — picture.gate supplied=true gates a person's own art on all but the outline, says outline: supplied, and refuses a picture polyweave made (design recorded in `docs/specs/fetching.md`).
 - ✅ **PW731** **purchase.quote re-derives each price row, so a textured mesh, a training run or a cut variation is quoted low** — purchase.quote prices through each operation's registered pricer: a textured mesh, a training run, a variation and its cut, a free local line (design recorded in `docs/specs/fetching.md`).
-- ✅ **PW732 (mesh.rig)** **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — mesh.rig rigs a .glb on Meshy as a purchase: by its task where Meshy sold it, priced by the rig row, recorded against the mesh, a refunded failure not owed.
+- ✅ **PW732** **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — mesh.rig and mesh.animate rig a mesh and buy library actions on Meshy through the ceiling, recorded against the mesh; the library lists free (design recorded in `docs/specs/fetching.md`).
 
 ## Block E — One world with the engine
 

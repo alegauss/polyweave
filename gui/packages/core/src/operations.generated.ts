@@ -1242,6 +1242,22 @@ export interface MeasureTakeArgs {
   behind?: string
 }
 
+/** Animate a rig with library actions, priced per action by the `animate` row. */
+export interface MeshAnimateArgs {
+  /** a rigged .glb mesh.rig wrote */
+  rig?: string
+  /** library action ids, one to ten; none lists the library free; default [] */
+  actions?: unknown[]
+  /** where the animated .glb lands */
+  out?: string
+  /** with no actions: words to find actions by */
+  search?: string
+  /** the [service.<name>] to use; needed only where there are several */
+  service?: string
+  /** the project whose ledger this is; default "." */
+  root?: string
+}
+
 /** A bought mesh brought down to a game's triangle and texture budget (§PW634). */
 export interface MeshBudgetArgs {
   /** the .glb to bring to a game's budget */
@@ -3327,6 +3343,7 @@ export interface Operations {
   "measure.pressure": MeasurePressureArgs
   "measure.same": MeasureSameArgs
   "measure.take": MeasureTakeArgs
+  "mesh.animate": MeshAnimateArgs
   "mesh.budget": MeshBudgetArgs
   "mesh.buy": MeshBuyArgs
   "mesh.rig": MeshRigArgs
@@ -3481,7 +3498,7 @@ export interface Operations {
 }
 
 /** The operations whose every argument may be left out. */
-export type Bare = "accept.verify" | "capture.declared" | "engine.check" | "engine.find" | "engine.perf" | "engine.run_declared" | "engine.states" | "game.boot" | "game.compare_runs" | "game.crash_read" | "game.export_smoke" | "game.open" | "game.release_check" | "game.replay_rates" | "game.test" | "kit.list" | "kit.prove" | "level.fields" | "level.probe" | "level.validate" | "loop.assets" | "loop.bounds" | "loop.pending" | "loop.report" | "loop.runs" | "measure.available" | "measure.pressure" | "mesh.buy" | "mesh.rig" | "offscreen.routes" | "picture.batch" | "picture.buy" | "picture.upscale" | "project.adoption" | "project.check" | "project.init" | "project.inventory" | "provenance.credits" | "provenance.generated" | "provenance.outdated" | "provenance.unrecorded" | "provenance.verify" | "purchase.held" | "purchase.ledger" | "purchase.remaining" | "purchase.spent" | "render.plan" | "review.canon" | "review.state" | "review.words" | "revision.open" | "schema.read" | "sound.buy" | "sound.declared" | "sound.speak" | "style.read" | "style.train" | "tables.check" | "units.engine_scale" | "verdict.answers" | "video.buy" | "voice.compare" | "voice.design" | "voice.find" | "voice.lines" | "words.check" | "words.glyphs" | "words.unlisted" | "world.read" | "world.validate"
+export type Bare = "accept.verify" | "capture.declared" | "engine.check" | "engine.find" | "engine.perf" | "engine.run_declared" | "engine.states" | "game.boot" | "game.compare_runs" | "game.crash_read" | "game.export_smoke" | "game.open" | "game.release_check" | "game.replay_rates" | "game.test" | "kit.list" | "kit.prove" | "level.fields" | "level.probe" | "level.validate" | "loop.assets" | "loop.bounds" | "loop.pending" | "loop.report" | "loop.runs" | "measure.available" | "measure.pressure" | "mesh.animate" | "mesh.buy" | "mesh.rig" | "offscreen.routes" | "picture.batch" | "picture.buy" | "picture.upscale" | "project.adoption" | "project.check" | "project.init" | "project.inventory" | "provenance.credits" | "provenance.generated" | "provenance.outdated" | "provenance.unrecorded" | "provenance.verify" | "purchase.held" | "purchase.ledger" | "purchase.remaining" | "purchase.spent" | "render.plan" | "review.canon" | "review.state" | "review.words" | "revision.open" | "schema.read" | "sound.buy" | "sound.declared" | "sound.speak" | "style.read" | "style.train" | "tables.check" | "units.engine_scale" | "verdict.answers" | "video.buy" | "voice.compare" | "voice.design" | "voice.find" | "voice.lines" | "words.check" | "words.glyphs" | "words.unlisted" | "world.read" | "world.validate"
 
 /** Every operation `describe` listed when this file was written. */
 export const OPERATIONS = [
@@ -3582,6 +3599,7 @@ export const OPERATIONS = [
   "measure.pressure",
   "measure.same",
   "measure.take",
+  "mesh.animate",
   "mesh.budget",
   "mesh.buy",
   "mesh.rig",

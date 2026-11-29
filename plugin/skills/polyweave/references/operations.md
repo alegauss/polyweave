@@ -1,6 +1,6 @@
 # Operations by task
 
-`describe` holds every operation's parameters, ranges and units.
+`describe` holds every parameter and its unit.
 
 | Task | Operations |
 |---|---|
@@ -31,7 +31,7 @@
 | Buy a drawing | `picture.buy`, `picture.batch`, `picture.gate`, `picture.faults`, `picture.letters`, `picture.describe`, `picture.vary`, `picture.upscale`, `picture.against_parent`, `picture.fit`, `picture.collect` |
 | A stock picture, with its licence | `stock.find`, `stock.fetch`, `stock.clip`, `stock.commons` |
 | Before buying a mesh | `reference.pick`, `reference.prepare`, `reference.register`, `reference.frames`, `reference.objects`, `reference.sample`, `reference.regions`, `reference.minimap`, `reference.events`, `reference.compare`, `reference.transcription`, `reference.transcribed`, `reference.draft`, `shape.check`, `shape.silhouette`, `shape.turntable` |
-| Paid meshes | `mesh.buy`, `mesh.rig`, `purchase.remaining`, `purchase.quote`, `purchase.allow`, `purchase.held`, `schema.validate`, `schema.read`, `schema.proved` |
+| Paid meshes | `mesh.buy`, `mesh.rig`, `mesh.animate`, `purchase.remaining`, `purchase.quote`, `purchase.allow`, `purchase.held`, `schema.validate`, `schema.read`, `schema.proved` |
 | The purchase ledger | `purchase.spent`, `purchase.ledger`, `purchase.find`, `purchase.adopt`, `purchase.reconcile` |
 | After buying | `normalise.ingest`, `mesh.budget` (to a triangle count and a texture edge), `texture.worth_scrubbing` |
 | Bake a clip | `motion.bake`, `clip.camera`, `clip.timeline`, `clip.shots` |

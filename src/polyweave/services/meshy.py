@@ -14,7 +14,14 @@ from . import service as S
 #: The three routes a mesh is bought by, the rig of one (§PW732), and where each is
 #: asked after.
 ROUTES = {"text": "/openapi/v2/text-to-3d", "image": "/openapi/v1/image-to-3d",
-          "views": "/openapi/v1/multi-image-to-3d", "rig": "/openapi/v1/rigging"}
+          "views": "/openapi/v1/multi-image-to-3d", "rig": "/openapi/v1/rigging",
+          "animate": "/openapi/v1/animations"}
+
+#: The actions a rig can be animated with, listed free.
+LIBRARY = "/openapi/v1/animations/library"
+
+#: The most actions one animation task takes, each billed.
+MOST_ACTIONS = 10
 
 #: The skeletons Meshy rigs a biped to, as its rigging route names them; a quadruped
 #: takes its own.
@@ -53,6 +60,11 @@ def submit(order: S.Order) -> str:
     if route == "rig":
         return S.call("POST", order.base + ROUTES[route], order.key,
                       _rig_request(asked)).get("result")
+    if route == "animate":
+        return S.call("POST", order.base + ROUTES[route], order.key,
+                      {"rig_task_id": asked["task"],
+                       "action_ids": [int(one) for one in asked["actions"]]}
+                      ).get("result")
     request = {
         "ai_model": asked["model"],
         "topology": "triangle",
@@ -94,7 +106,14 @@ def poll(order: S.Order, task: str, report) -> dict:
 
 
 def deliver(order: S.Order, task: str, finished: dict) -> S.Delivery:
-    if order.asked["route"] == "rig":
+    if order.asked["route"] == "animate":
+        link = (finished.get("result") or {}).get("animation_glb_url")
+        spent = finished.get("consumed_credits")
+        if link:
+            # Billed per action, so the quote is per task and one task delivered.
+            return S.Delivery(task=task, link=link,
+                              reported=float(spent) if spent is not None else None)
+    elif order.asked["route"] == "rig":
         result = finished.get("result") or {}
         link = result.get("rigged_character_glb_url")
         moves = sorted(k.removesuffix("_glb_url") for k, v in
@@ -115,6 +134,19 @@ def deliver(order: S.Order, task: str, finished: dict) -> S.Delivery:
             detail=json.dumps(finished)[:400],
         )
     return S.Delivery(task=task, link=link)
+
+
+def library(base: str, key: str, search: str = "", kind: str = "") -> list[dict]:
+    """The actions a rig can be animated with, which Meshy lists for nothing: each
+    action's id, name, category and the rig it fits (§PW732)."""
+    import urllib.parse
+
+    query = urllib.parse.urlencode({k: v for k, v in (("search", search),) if v})
+    found = S.call("GET", base + LIBRARY + (f"?{query}" if query else ""), key)
+    rows = found if isinstance(found, list) else []
+    return [{"id": one.get("action_id"), "name": one.get("name"),
+             "category": one.get("category"), "rig": one.get("rig_type")}
+            for one in rows if not kind or one.get("rig_type") == kind]
 
 
 def balance(base: str, key: str) -> float:

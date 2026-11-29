@@ -8,32 +8,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-### §PW732 Meshy's auto-rig and animation library as operations
-
-Jogarei (D:\Git\japode\jogarei), 2026-11-25: after buying a textured mesh of a TV host
-through `mesh.buy`, the next step was Meshy's auto-rig, and polyweave has no operation
-for it.
-
-Meshy's docs (docs.meshy.ai/en/api/rigging, /animation, /pricing, read that day): `POST
-/openapi/v1/rigging` with `input_task_id` (a Meshy task) or `model_url` (a .glb),
-`animation_type` biped or quadruped, `skeleton_template` (meshyrig 24 bones, mixamo,
-blender_rigify_basic_human, ...), `height_meters`; returns `rigged_character_glb_url` /
-`_fbx_url` and basic walk/run animations; 5 credits a request, refunded on failure; the
-face must point +Z; 422 when pose estimation fails. Animations: `POST
-/openapi/v1/animations` with `rig_task_id` and up to 10 `action_ids` from `GET
-/openapi/v1/animations/library` (free), 3 credits an action.
-
-Without an operation the rig would be bought by calling the API directly: outside the
-ledger, the budget and the balance reading either side, which is what polyweave is for.
-The project paused 3D before doing so (jogarei JO188), so no workaround exists.
-
-Expected: `mesh.rig` (a ledgered mesh's task or a .glb, skeleton and type as parameters,
-the rigged .glb recorded against the mesh it rigs) and `mesh.animate` (library actions
-by id, the library free to list), priced and ledgered like `mesh.buy`. Both go through
-`S.provider` so Tripo's rig can follow. The free local fit (`layers/motion/skeleton.py`)
-is named as `cheaper`. `mesh.rig` landed (docs/specs/fetching.md); `mesh.animate` is
-left, sent the `rig_task_id` the rig's ledger entry keeps as `meshy:<id>`.
-
 ## Block E — One world with the engine
 
 ## Block F — Motion

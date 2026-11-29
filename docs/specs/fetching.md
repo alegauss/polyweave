@@ -516,6 +516,16 @@ body plan locally for free. **A failed task the balance shows refunded is not ow
 task that fails after it was sent stays owed, except where the balance read before it is
 read again unmoved, as Meshy leaves it for a pose it could not find.
 
+**A rig is animated from Meshy's library** (§PW732). `mesh.animate` sends one to ten
+distinct `actions`, library ids, to `/openapi/v1/animations` with the `rig_task_id` the
+rig's own ledger entry keeps, so only a `.glb` `mesh.rig` bought can be animated
+(`fetch.no-reference` otherwise). It is priced by the `animate` row times the actions, as
+Meshy bills, and the one `.glb` holding a clip per action lands at `out`, recorded with
+`details.animate` naming the rig and the actions. With no `actions` it spends nothing and
+answers `actions`, the library (`/openapi/v1/animations/library`, which Meshy lists free)
+as each action's `id`, `name`, `category` and `rig`, narrowed by `search` and to the rig's
+own kind where `rig` is named.
+
 **Rodin is the third mesh service** (§PW446), for a part that needs clean topology: a
 service whose `base` is on `hyper3d` or `deemos` (Hyper3D's v2 API) is spoken to as
 Rodin. `model` is its `tier` (`Gen-2` and the like, each with its own `prices` row) and

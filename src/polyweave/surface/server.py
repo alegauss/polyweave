@@ -120,7 +120,8 @@ CORE_TOOLS = 42_600
 #: 168,831 with video.claims and stock.commons (§PW716, §PW718, 2026-11-23).
 #: 170,684 with voice.find and voice.compare (§PW719, 2026-11-23).
 #: about 171,900 with mesh.rig (§PW732, 2026-11-29).
-SESSION_BUDGET = 172_700
+#: 173,074 with mesh.animate (§PW732, 2026-11-29).
+SESSION_BUDGET = 173_800
 
 #: JSON Schema's name for each type an operation declares.
 TYPES = {
