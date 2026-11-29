@@ -107,6 +107,7 @@
 - ✅ **PW725** **A review window of a cut decodes and filters every clip before it, so a late window costs nearly a whole render** — A review window renders the cut's graph over only the clips it needs, from a clip's start, with music, voices, subtitles and fade moved; its frames and sound match the whole.
 - ✅ **PW726** **stock.find answers a hit a media library already rejected as if it were a new candidate** — stock.find library= marks each hit a media library holds with its rights, accepted and rejected ranges and the reason it was refused, and drops none.
 - ✅ **PW730** **picture.gate cannot pass art a person supplied without a declared outline, so the picture is passed as its own** — picture.gate supplied=true gates a person's own art on all but the outline, says outline: supplied, and refuses a picture polyweave made (design recorded in `docs/specs/fetching.md`).
+- ✅ **PW731** **purchase.quote re-derives each price row, so a textured mesh, a training run or a cut variation is quoted low** — purchase.quote prices through each operation's registered pricer: a textured mesh, a training run, a variation and its cut, a free local line (design recorded in `docs/specs/fetching.md`).
 
 ## Block E — One world with the engine
 

@@ -45,6 +45,18 @@ FEWEST = 5
 #: The model kinds this client trains: a LoRA over a text-to-image model.
 TYPES = ("flux.2-dev-lora", "flux.1-lora")
 
+
+@purchase.priced_by("style.train")
+def _train_priced(args: dict, config) -> dict:
+    """What training one model costs: the row `<kind>:train`, as `style.train` and
+    `purchase.quote` both price it (§PW731); the call names a kind, not a model."""
+    kind = str(args.get("kind") or TYPES[0])
+    name = config.service(args.get("service") or None)
+    found = picture._priced(name, config.services()[name].get("prices") or {}, kind,
+                            "train", bought="model")
+    return {"service": name, "model": kind, **found}
+
+
 def serves(config, service: str | None) -> bool:
     """Whether the service a call means is Scenario."""
     try:
@@ -92,7 +104,7 @@ def train(
     chosen = config.service(service)
     about = config.services()[chosen]
     base, key = picture._reached(chosen, about)
-    price = picture._price(chosen, about.get("prices") or {}, kind, "train")
+    price = _train_priced({"kind": kind, "service": chosen}, config)["price"]
     canon = Path(declared["canon"])
     order = S.Order(
         service=chosen, base=base, key=key, price=price, root=config.root,

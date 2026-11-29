@@ -98,8 +98,13 @@ approved once for a plan, and a session opened from one click on one picture is 
 plan. Every operation that draws on a balance is marked `spends` in `describe`: `mesh.buy`,
 `picture.buy`, `picture.describe`, `picture.vary`, `sound.buy` and `sound.speak`. A window reads that mark
 and keeps no list of its own. `purchase.quote(operation, arguments)` prices one call the way
-the operation prices itself, by its service's `prices` row for the model it would buy, and
-spends nothing. It answers the price, what the ceiling leaves before and after, whether it
+the operation prices itself, and spends nothing. An operation whose row turns on more than
+its model and speed registers its pricer (`purchase.priced_by`) and prices its own calls
+through it, so the quote calls the same function (§PW731): `mesh.buy` with `texture` reads
+`<model>:textured`, `style.train` reads `<kind>:train`, `picture.vary` adds the
+`remove-background` row where the variation is cut (answering `variation` and `cut`
+apart), and a line on a free local service (§PW729) is quoted at zero. Any other is
+priced by its service's `prices` row for the model it would buy. It answers the price, what the ceiling leaves before and after, whether it
 is affordable, and `cheaper`, a free operation where one may do (`picture.fit` beside a
 picture). A revision's settings put every paid tool under `permissions.ask`, so a saved
 allow never lets one run. The window holds the question until its quote is beside it, and a

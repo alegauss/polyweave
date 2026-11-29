@@ -125,9 +125,8 @@ def buy(
             "alone are modelled untextured",
             given="texture",
         )
-    # Painted costs more than grey, so it is its own row and never the grey one's price.
-    price = client.price(name, about.get("prices") or {}, model,
-                         "textured" if texture else None, bought="mesh")
+    price = _priced({"model": model, "texture": texture, "service": name},
+                    config)["price"]
     tripo, rodin = adapter.name == "tripo", adapter.name == "rodin"
     many = picture_path is None or tripo or len(views) > MOST_VIEWS
     if views and not rodin and many:
@@ -169,6 +168,20 @@ def buy(
         },
     )
     return S.buy(adapter, order, report)
+
+
+@purchase.priced_by("mesh.buy")
+def _priced(args: dict, config) -> dict:
+    """What one mesh costs, as `mesh.buy` and `purchase.quote` both price it (§PW731).
+
+    Painted costs more than grey, so a textured mesh is its own row,
+    `<model>:textured`, and never the grey one's price.
+    """
+    model = str(args.get("model") or "")
+    name = config.service(args.get("service") or None, model=model)
+    found = client.priced(name, config.services()[name].get("prices") or {}, model,
+                          "textured" if args.get("texture") else None, bought="mesh")
+    return {"service": name, "model": model, **found}
 
 
 def _gated(source: Path, here: Path) -> None:

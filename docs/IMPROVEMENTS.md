@@ -8,31 +8,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-### §PW731 A quote that re-derives the price row
-
-Jogarei (D:\Git\japode\jogarei), 2026-11-25. The project's `[service.meshy] prices = {
-"meshy-7.1" = 20, "meshy-7.1:textured" = 30 }`.
-
-```
-polyweave purchase.quote --operation mesh.buy --arguments @design/3d/capi/meshy-order.json
-```
-
-with `"texture": true, "model": "meshy-7.1"` in the file answered `price: 20.0, after:
-80.0`: the plain row. The `mesh.buy` that followed with `--texture true` was charged 30
-(balance 1765 to 1735, `expected_credits: 30.0` on the ledger), so the buy itself read
-the textured row and only the quote did not.
-
-The cause is wider than texture. `surface/quote.py` re-derives the row itself and passes
-only `rendering_speed` as the variant, so every operation that picks its row another way
-is quoted wrong: `mesh.buy` reads `<model>:textured`, `style.train` reads `<kind>:train`
-and has no `model` parameter at all, and `picture.vary` with a cut adds the `CUT` row.
-
-Expected: each paid operation registers how it prices its arguments, and the quote calls
-that rather than guessing, so the number before a spend is the one the ledger expects.
-Tests: a textured mesh, a training run and a variation with a cut, each quoted at what
-the call's own pricing returns. A spoken line on a free adapter (`voicestudio`, PW729)
-is quoted at zero, as `sound_buy._priced` prices it, and never refused as unpriced.
-
 ### §PW732 Meshy's auto-rig and animation library as operations
 
 Jogarei (D:\Git\japode\jogarei), 2026-11-25: after buying a textured mesh of a TV host

@@ -254,14 +254,33 @@ def _reached(name: str, about: dict, adapter: S.Service) -> tuple[str, str]:
     return client.reached(name, about)
 
 
-def _priced(adapter: S.Service, name: str, about: dict, model: str, text: str,
+def _priced(adapter: S.Service, name: str, about: dict, model: str, text: str | None,
             bought: str) -> dict:
     """What one take costs: nothing on a free adapter, which has no row to read, and
     the project's row otherwise, counted by the words where it is by the character."""
     if adapter.free:
         return {"price": 0.0, "per": "call"}
-    return client.priced(name, about.get("prices") or {}, model, None, len(text),
-                         bought=bought)
+    return client.priced(name, about.get("prices") or {}, model, None,
+                         None if text is None else len(text), bought=bought)
+
+
+def _quoted(args: dict, config, *, spoken: bool) -> dict:
+    """One call as `purchase.quote` prices it, through `_priced` as the call does
+    (§PW731): a free local service at nothing, never refused as unpriced."""
+    model = str(args.get("model") or "")
+    name = config.service(args.get("service") or None, model=model)
+    about = config.services()[name]
+    words = args.get("text") if spoken else args.get("prompt")
+    found = _priced(_adapter(about, spoken), name, about, model,
+                    words if isinstance(words, str) else None,
+                    "spoken line" if spoken else "sound")
+    return {"service": name, "model": model, **found}
+
+
+for _name, _spoken in (("sound.buy", False), ("sound.speak", True),
+                       ("voice.lines", True)):
+    purchase.priced_by(_name)(
+        lambda args, config, spoken=_spoken: _quoted(args, config, spoken=spoken))
 
 
 def _ignored_by(adapter: S.Service, delivery: dict) -> None:

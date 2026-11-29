@@ -10,7 +10,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-- 📋 **PW731** (deps: —) **purchase.quote re-derives each price row, so a textured mesh, a training run or a cut variation is quoted low** — A quote taken before spending said 20 credits for a mesh the ledger then charged 30, which is how a ceiling is crossed by surprise. → §PW731
 - 📋 **PW732** (deps: —) **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — Meshy rigs a biped for 5 credits and animates it for 3 an action; without an operation that spend escapes the budget and the record. → §PW732
 
 ## Block E — One world with the engine

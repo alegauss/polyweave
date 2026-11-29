@@ -129,14 +129,11 @@ def vary(
     name = config.service(service)
     about = config.services()[name]
     base, key = picture._reached(name, about)
-    prices = about.get("prices") or {}
-    price = picture._price(name, prices, change, rendering_speed,
-                           published=ideogram.published(change, rendering_speed))
     background = _background(source, transparent, change)
-    cut_price = None
+    both = _vary_priced({"change": change, "rendering_speed": rendering_speed,
+                         "service": name, "cut": background["cut"]}, config)
+    price, cut_price = both["variation"], both["cut"]
     if background["cut"]:
-        cut_price = picture._price(name, prices, ideogram.CUT, None,
-                                   published=ideogram.published(ideogram.CUT, None))
         # Both asked for at once: a ceiling that allowed the variation and refused its
         # cut would leave a picture on a background the call said it would not have.
         S.allows(price + cut_price, root=here, service=name)
@@ -218,6 +215,34 @@ def _uncut(out: str) -> str:
 #: The share of a parent's pixels that must be see-through for it to read as cut out:
 #: a picture with a few transparent pixels at an edge is not a sprite.
 CUT_OUT = 0.01
+
+
+@purchase.priced_by("picture.vary")
+def _vary_priced(args: dict, config) -> dict:
+    """What a variation costs, its cut from the background included where it is cut,
+    as `picture.vary` and `purchase.quote` both price it (§PW731, §PW693).
+
+    `cut` is the decision where the call has made it; a quote decides it as the call
+    would, from `transparent` or the parent's own alpha, and with neither it is not cut.
+    """
+    change = str(args.get("change") or "edit")
+    speed = args.get("rendering_speed")
+    name = config.service(args.get("service") or None)
+    prices = config.services()[name].get("prices") or {}
+    cut = args.get("cut")
+    if cut is None:
+        parent = config.root / str(args["parent"]) if args.get("parent") else None
+        known = args.get("transparent") is not None or (parent and parent.is_file())
+        cut = bool(known) and _background(parent, args.get("transparent"),
+                                          change)["cut"]
+    price = picture._price(name, prices, change, speed,
+                           published=ideogram.published(change, speed))
+    cut_price = (picture._price(name, prices, ideogram.CUT, None,
+                                published=ideogram.published(ideogram.CUT, None))
+                 if cut else None)
+    return {"service": name, "model": change, "per": "call",
+            "price": round(price + (cut_price or 0.0), 6),
+            "variation": price, "cut": cut_price}
 
 
 def _background(source: Path, transparent: bool | None, change: str) -> dict:

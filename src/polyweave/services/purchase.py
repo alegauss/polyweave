@@ -32,6 +32,7 @@ import json
 import os
 import shutil
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -171,6 +172,22 @@ COUNTED = ("text", "prompt")
 #: The free operation beside a paid one, where the item may not need a purchase. Named
 #: by operation, so the window says it in the person's language.
 CHEAPER = {"picture.buy": "picture.fit", "picture.vary": "picture.fit"}
+
+#: How a paid operation prices its arguments where a model and a speed do not say it
+#: (§PW731): a textured mesh's own row, a training run's `<kind>:train`, a variation's
+#: cut beside it, a free local service. The operation prices through the same function
+#: `purchase.quote` calls, so the number asked before a spend is the one it spends.
+#: Each takes the call's arguments, defaults filled in, and the loaded config, and
+#: answers `service`, `model` and `price` with what `client.priced` says beside it.
+PRICERS: dict[str, Callable[[dict, Any], dict]] = {}
+
+
+def priced_by(name: str) -> Callable:
+    """Register how the operation `name` prices one call (§PW731)."""
+    def register(pricer: Callable[[dict, Any], dict]) -> Callable:
+        PRICERS[name] = pricer
+        return pricer
+    return register
 
 
 @operation("purchase.allow")
