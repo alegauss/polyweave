@@ -123,6 +123,19 @@ class Service:
     balance: Callable[[str, str], float] | None = None
     #: What the record adds for every purchase from it, such as Rodin's quad mesh.
     details: dict = field(default_factory=dict)
+    #: A service on this machine that charges nothing (§PW729): no price row, no
+    #: ceiling, and still the same record and ledger entry as a bought take.
+    free: bool = False
+    #: The audio format its answer arrives in, for a cue declared in another.
+    answers: str = "mp3"
+    #: The delivery settings it applies; None for every one the domain names.
+    applies: tuple[str, ...] | None = None
+    #: Reached with no key where its base is this machine.
+    keyless: bool = False
+
+
+#: Hosts a keyless service may be reached on without a key: this machine.
+LOOPBACK = ("localhost", "127.0.0.1", "[::1]")
 
 
 def providers() -> dict[str, Service]:
@@ -138,9 +151,26 @@ def providers() -> dict[str, Service]:
     return found
 
 
-def provider(base: str, media: str, default: str) -> Service:
-    """The adapter a project's base is spoken to by, or `default` where no host says."""
+def provider(base: str, media: str, default: str, named: str = "") -> Service:
+    """The adapter a project's base is spoken to by, or `default` where no host says.
+
+    `named` is the service table's `adapter`, for a base whose host says nothing, as a
+    local server on 127.0.0.1 does (§PW729); it must sell `media`.
+    """
     every = providers()
+    if named:
+        chosen = every.get(named)
+        if chosen is None or media not in chosen.media:
+            serving = sorted(n for n, one in every.items() if media in one.media)
+            raise PolyweaveError(
+                "fetch.bad-choice",
+                f"adapter {named!r} " + ("is not one polyweave has" if chosen is None
+                                         else f"does not sell {media}"),
+                f"name one of {', '.join(serving)} as adapter, or leave it unset",
+                given=named,
+                allowed=serving,
+            )
+        return chosen
     for one in every.values():
         if media in one.media and any(host in base for host in one.hosts):
             return one
@@ -166,24 +196,28 @@ def buy(adapter: Service, order: Order, report=None) -> dict | list[dict]:
     delivery in several parts answers an entry for each, in order.
     """
     root = order.root
-    if order.priced is not None:
-        purchase.allow_priced(order.priced, root=root, service=order.service)
-    else:
-        purchase.allow(order.price, root=root, service=order.service)
-    pending = f"{order.service}:sent:{uuid.uuid4().hex[:12]}"
-    purchase.owe({"task_id": pending, "service": order.service,
-                  "credits": order.price, "expected_credits": order.price,
-                  "measured": False, "outputs": 1,
-                  "artefact": order.kept.get("out")}, root=root)
+    # A free adapter spends nothing, so there is no ceiling to ask and nothing owed
+    # (§PW729); what it makes is still recorded and ledgered at zero below.
+    pending = None
+    if not adapter.free:
+        if order.priced is not None:
+            purchase.allow_priced(order.priced, root=root, service=order.service)
+        else:
+            purchase.allow(order.price, root=root, service=order.service)
+        pending = f"{order.service}:sent:{uuid.uuid4().hex[:12]}"
+        purchase.owe({"task_id": pending, "service": order.service,
+                      "credits": order.price, "expected_credits": order.price,
+                      "measured": False, "outputs": 1,
+                      "artefact": order.kept.get("out")}, root=root)
     try:
         before = adapter.balance(order.base, order.key) if adapter.balance else None
         handle = adapter.submit(order)
     except Exception:
         # Refused before the provider took it, so nothing was charged.
-        purchase.settle(pending, root=root)
+        _settle(pending, root)
         raise
     if not handle:
-        purchase.settle(pending, root=root)
+        _settle(pending, root)
         raise PolyweaveError(
             "fetch.service-error",
             "the service accepted the request and returned no task id",
@@ -226,7 +260,7 @@ def buy(adapter: Service, order: Order, report=None) -> dict | list[dict]:
             }, root=root)
             for one in got.parts
         ]
-        purchase.settle(pending, root=root)
+        _settle(pending, root)
         return entries
     if got.body is not None:
         body = got.body
@@ -234,12 +268,18 @@ def buy(adapter: Service, order: Order, report=None) -> dict | list[dict]:
             body, shaped = order.shaped(body, kept.get("details") or {})
             kept["details"] = shaped
         entry = purchase.capture(body, **kept, root=root)
-        purchase.settle(pending, root=root)
+        _settle(pending, root)
         return entry
-    purchase.settle(pending, root=root)
+    _settle(pending, root)
     if report is not None:
         report.stage("downloading", progress=0.9, note="taking delivery of it")
     return delivered(got.link, kept, root)
+
+
+def _settle(pending: str | None, root) -> None:
+    """Take a charge owed off the list; a free purchase owed none."""
+    if pending is not None:
+        purchase.settle(pending, root=root)
 
 
 def delivered(link: str, kept: dict, root) -> dict:

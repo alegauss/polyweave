@@ -241,6 +241,6 @@ def tier(base: str, key: str) -> str | None:
 
 
 SERVICE = S.Service(
-    name="elevenlabs", media=("sound",), hosts=("elevenlabs",),
+    name="elevenlabs", media=("sound", "speech"), hosts=("elevenlabs",),
     submit=submit, deliver=deliver,
 )

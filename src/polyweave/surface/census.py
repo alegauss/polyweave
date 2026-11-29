@@ -115,6 +115,7 @@ CORE: dict[str, tuple[str, str]] = {
     "polyweave.services.tripo": ("internal", "Tripo's adapter"),
     "polyweave.services.rodin": ("internal", "Rodin's adapter"),
     "polyweave.services.scenario": ("internal", "Scenario's adapter"),
+    "polyweave.services.voicestudio": ("internal", "VoiceStudio's local adapter"),
     "polyweave.services.schema": (
         "internal", "learning the schema, which sends requests"),
     "polyweave.loop.verdict:record_answer": ("internal", "the page's answer, appended"),

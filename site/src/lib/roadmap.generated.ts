@@ -26,9 +26,9 @@ export interface GeneratedNonGoal {
 
 export const generatedBlocks: GeneratedBlock[] = [
   { block: "A", title: "What a tool call costs the turn", open: 0 },
-  { block: "B", title: "Seeing the result cheaply", open: 0 },
+  { block: "B", title: "Seeing the result cheaply", open: 1 },
   { block: "C", title: "The asset compiler", open: 0 },
-  { block: "D", title: "Fetching from a paid service without surprise", open: 0 },
+  { block: "D", title: "Fetching from a paid service without surprise", open: 3 },
   { block: "E", title: "One world with the engine", open: 0 },
   { block: "F", title: "Motion", open: 0 },
   { block: "G", title: "Geometry as a declaration", open: 0 },
@@ -39,8 +39,8 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "L", title: "What a run leaves as evidence", open: 0 },
   { block: "M", title: "What a game needs beyond the look", open: 0 },
   { block: "N", title: "Pictures held to a canon", open: 0 },
-  { block: "O", title: "A person sees and answers", open: 0 },
-  { block: "P", title: "Music and sound a game can ship", open: 0 },
+  { block: "O", title: "A person sees and answers", open: 1 },
+  { block: "P", title: "Music and sound a game can ship", open: 1 },
   { block: "Q", title: "Words held to the world", open: 0 },
   { block: "R", title: "Levels measured before a person plays them", open: 1 },
   { block: "S", title: "Playing the game, not only rendering it", open: 0 },
@@ -52,6 +52,48 @@ export const generatedBlocks: GeneratedBlock[] = [
 ];
 
 export const generatedTasks: GeneratedTask[] = [
+  {
+    id: "PW734",
+    block: "B",
+    symptom: "No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet",
+    why: "urdido cannot pin a shot to a named thing in a trailer without an agent reading frames by hand, and picture.describe would bill every frame.",
+    deps: [],
+  },
+  {
+    id: "PW730",
+    block: "D",
+    symptom: "picture.gate cannot pass art a person supplied without a declared outline, so the picture is passed as its own",
+    why: "Gating owner art means an IoU of the picture with itself, a check that checks nothing and a ledger that says it did.",
+    deps: [],
+  },
+  {
+    id: "PW731",
+    block: "D",
+    symptom: "purchase.quote re-derives each price row, so a textured mesh, a training run or a cut variation is quoted low",
+    why: "A quote taken before spending said 20 credits for a mesh the ledger then charged 30, which is how a ceiling is crossed by surprise.",
+    deps: [],
+  },
+  {
+    id: "PW732",
+    block: "D",
+    symptom: "A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger",
+    why: "Meshy rigs a biped for 5 credits and animates it for 3 an action; without an operation that spend escapes the budget and the record.",
+    deps: [],
+  },
+  {
+    id: "PW733",
+    block: "O",
+    symptom: "video.cut cannot burn a timed overlay, an .ass track or a placed picture, over its clips",
+    why: "Text over moving footage, a price, a title or a caption, needs a second ffmpeg pass outside the cut's record and its safe-area check.",
+    deps: [],
+  },
+  {
+    id: "PW735",
+    block: "P",
+    symptom: "voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take",
+    why: "VoxCPM2 speaks ten seconds in three and a half minutes, so a set started blind can hold the GPU for an afternoon.",
+    deps: [],
+  },
   {
     id: "PW327",
     block: "R",

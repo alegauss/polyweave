@@ -59,7 +59,8 @@ and has no `model` parameter at all, and `picture.vary` with a cut adds the `CUT
 Expected: each paid operation registers how it prices its arguments, and the quote calls
 that rather than guessing, so the number before a spend is the one the ledger expects.
 Tests: a textured mesh, a training run and a variation with a cut, each quoted at what
-the call's own pricing returns.
+the call's own pricing returns. A spoken line on a free adapter (`voicestudio`, PW729)
+is quoted at zero, as `sound_buy._priced` prices it, and never refused as unpriced.
 
 ### §PW732 Meshy's auto-rig and animation library as operations
 
@@ -177,33 +178,27 @@ No workaround was written in urdido: the remainder of UR93 waits on this line.
 
 ## Block P — Music and sound a game can ship
 
-### §PW729 A local voice service beside ElevenLabs
+### §PW735 How long a free set of takes will take
 
-Found trying VoiceStudio 0.5.8 (github.com/debpalash/VoiceStudio) in place of ElevenLabs
-for urdido narration and Jogarei's /tv/ (2026-11-24).
+Left from PW729 (2026-11-29). `voice.lines` on a free local service (`adapter =
+"voicestudio"`) now plans `price: 0.0` and `free: true`, which is true and says nothing
+a person deciding whether to start the set can use. VoiceStudio's cost is time on the
+GPU: VoxCPM2 took about 3.5 minutes per 10 seconds of speech on an 8 GB card, so a
+40-line narration is an afternoon, and the plan should say so before `spend=true` starts
+it.
 
-**Today.** `voice.lines` and `sound.speak` resolve `[service]`, but every purchase is
-`S.buy(elevenlabs.SERVICE, ...)` (`layers/sound/sound_buy.py`), where `mesh.buy`
-dispatches by `S.provider`. The fix is that dispatch, with a `speech` medium so
-`sound.buy` refuses a service that only speaks, and a service with no balance to read.
-Jogarei worked round it with `site/scripts/tv-voice.mjs`, which shells out to the
-VoiceStudio CLI per line and keeps its own cache and manifest outside polyweave's
-ledger.
+What exists: each take's response carries `X-Gen-Time` and `X-Audio-Duration`
+(VoiceStudio's `/generate`), and `services/voicestudio.py` already reads the response
+headers for `X-Seed`. The record keeps the engine as `engine.model`.
 
-**VoiceStudio.** A local backend, address in `%APPDATA%\VoiceStudio\backend.json`
-(default `http://127.0.0.1:3900`, no key on loopback). `POST /generate` takes `text`,
-`profile_id`, `engine`, `language`, `seed`, `instruct`; `POST /v1/audio/speech` is
-OpenAI-compatible. Voices are local profile ids; the engine is chosen per request.
+Wanted: keep the generation time and the audio length on each free take's record, and
+let the plan estimate each line's time from the project's own earlier takes on the same
+engine (seconds of work per character, a percentile rather than a mean, since the first
+take after a model load is slow). With no earlier take on that engine, the plan says the
+time is unknown rather than guessing. The answer gains `seconds` per line and in total.
 
-**Wanted.**
-1. A `voicestudio` service: profile id as voice, `engine`, `language` and `seed` in the request, WAV converted to what `[words] voiced` asks.
-2. Price zero and no balance, but the same ledger, records, `retake`, `adopt` and sitting as a bought take.
-3. The record keeps `engine`, `seed` and the model's licence.
-4. Licence is per engine: OmniVoice's weights are CC-BY-NC, VoxCPM2's Apache-2.0 (`voicestudio --json models list`, `license_info`). A non-commercial take is recorded as such, and `[project] sells` with `game.release_check` (PW448) refuses it.
-5. VoxCPM2 took about 3.5 min per 10 s on an 8 GB GPU: a long per-line timeout, and a plan that states time, not price.
-
-**Trap.** `voices design --engine voxcpm2` renders its reference with OmniVoice; design
-through `/generate` with no profile, then clone that output.
+Tests: a plan with two recorded takes on `voxcpm2` estimates a new line by their rate; a
+plan on an engine with no takes reports it unknown; a paid service's plan is unchanged.
 
 ## Block Q — Words held to the world
 

@@ -1,0 +1,157 @@
+"""Lines voiced on VoiceStudio, a free service on this machine (§PW729).
+
+The server is never reached: the shared transport is replaced, so a test can say what
+each request carried and answer it with a real WAV and the server's licence registry.
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from polyweave.kernel import provenance
+from polyweave.kernel.errors import PolyweaveError
+from polyweave.layers.sound import sound_buy
+from polyweave.services import client, purchase, voicestudio
+from polyweave.services import service as S
+from test_sound import tone, written
+
+LOCAL = ('[service.voicestudio]\nbase = "http://127.0.0.1:3900"\n'
+         'adapter = "voicestudio"\n')
+NC = "CC-BY-NC (version unspecified)"
+TAKE = "narration/pt_BR/intro.wav"
+
+SCRIPT = """{
+ "voice": "profile-7", "model": "omnivoice", "out": "narration/{locale}/{key}.wav",
+ "lines": [{"key": "intro", "locale": "pt_BR", "text": "Busca, sem um plugin."}]
+}"""
+
+#: What the server's registry says, as GET /models answers it.
+MODELS = {"models": [
+    {"engines": ["omnivoice", "omnivoice-subprocess"], "license_info": {
+        "license": NC, "license_category": "noncommercial"}},
+    {"engines": ["voxcpm2"], "license_info": {
+        "license": "Apache-2.0", "license_category": "commercial"}},
+]}
+
+
+class Server:
+    """VoiceStudio as a test sees it: each form sent, and a WAV for every line."""
+
+    def __init__(self, wav: bytes):
+        self.wav, self.sent = wav, []
+
+    def send(self, url, *, method="GET", data=None, headers=None, timeout=0):
+        import json
+
+        if url.endswith(voicestudio.MODELS):
+            return client.Answer(200, json.dumps(MODELS).encode(), {})
+        fields = dict(re.findall(rb'name="([^"]+)"\r\n\r\n(.*?)\r\n', data))
+        self.sent.append({"url": url, "headers": dict(headers or {}),
+                          "timeout": timeout,
+                          **{k.decode(): v.decode() for k, v in fields.items()}})
+        return client.Answer(200, self.wav, {"X-Audio-Id": f"take-{len(self.sent)}",
+                                             "X-Seed": "4242"})
+
+
+@pytest.fixture
+def server(tmp_path, monkeypatch):
+    (tmp_path / "polyweave.toml").write_text(LOCAL, encoding="utf-8")
+    (tmp_path / "script.json").write_text(SCRIPT, encoding="utf-8")
+    fake = Server(written(tmp_path / "t.wav", tone(1.0)).read_bytes())
+    monkeypatch.setattr(client, "send", fake.send)
+    return fake
+
+
+def test_a_line_is_voiced_free_with_no_key_and_no_budget(tmp_path, server):
+    plan = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert plan["price"] == 0.0 and plan["free"] is True
+    assert server.sent == []
+    done = sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert [one["out"] for one in done["voiced"]] == ["narration/pt_BR/intro.wav"]
+    [sent] = server.sent
+    assert sent["url"] == "http://127.0.0.1:3900/generate"
+    assert "Authorization" not in sent["headers"]
+    assert (sent["text"], sent["profile_id"], sent["engine"], sent["language"]) == (
+        "Busca, sem um plugin.", "profile-7", "omnivoice", "pt")
+    assert sent["timeout"] == voicestudio.TIMEOUT
+    # The WAV landed as it came, since the out asked for a WAV.
+    assert (tmp_path / "narration/pt_BR/intro.wav").read_bytes() == server.wav
+    [entry] = purchase.read(tmp_path)
+    assert (entry["service"], entry["credits"], entry["task_id"]) == (
+        "voicestudio", 0.0, "voicestudio:take-1")
+    assert purchase.owed(tmp_path) == []
+
+
+def test_a_take_keeps_its_engine_seed_and_licence_and_a_sold_game_sees_it(
+    tmp_path, server
+):
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    record = provenance.read(TAKE, tmp_path)
+    assert record["engine"]["model"] == "omnivoice"
+    assert record["engine"]["licence"] == NC
+    assert record["engine"]["commercial"] is False
+    assert record["details"]["seed"] == 4242
+    assert not provenance.licensed_to_sell(record["engine"])
+    said = provenance.credits(root=str(tmp_path))
+    assert [one["file"] for one in said["non_commercial"]] == [TAKE]
+
+
+def test_a_commercial_engine_is_recorded_as_one(tmp_path, server):
+    (tmp_path / "script.json").write_text(
+        SCRIPT.replace("omnivoice", "voxcpm2"), "utf-8")
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    engine = provenance.read(TAKE, tmp_path)["engine"]
+    assert (engine["licence"], engine["commercial"]) == ("Apache-2.0", True)
+
+
+def test_a_current_take_is_not_voiced_again(tmp_path, server):
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    again = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert [one["key"] for one in again["current"]] == ["intro"]
+    assert again["voice"] == []
+
+
+def test_a_setting_the_server_does_not_apply_is_refused_before_anything(
+    tmp_path, server
+):
+    (tmp_path / "script.json").write_text(
+        SCRIPT.replace('"model"', '"stability": 0.4, "model"'), "utf-8")
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert refused.value.code == "sound.setting-ignored"
+    assert "stability" in refused.value.message
+    assert refused.value.allowed == ["speed"]
+    assert server.sent == []
+
+
+def test_speed_is_sent_since_the_server_applies_it(tmp_path, server):
+    (tmp_path / "script.json").write_text(
+        SCRIPT.replace('"model"', '"speed": 0.9, "model"'), "utf-8")
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert server.sent[0]["speed"] == "0.9"
+
+
+def test_an_effect_is_not_bought_from_a_service_that_only_speaks(tmp_path, server):
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy.buy(prompt="rain", out="sfx/rain.wav", root=str(tmp_path))
+    assert refused.value.code == "fetch.bad-choice"
+    assert "elevenlabs" in refused.value.allowed
+    assert server.sent == []
+
+
+def test_an_adapter_polyweave_lacks_is_refused_by_name():
+    with pytest.raises(PolyweaveError) as refused:
+        S.provider("http://127.0.0.1:3900", "speech", "elevenlabs", "voicestdio")
+    assert refused.value.code == "fetch.bad-choice"
+    assert refused.value.allowed == ["elevenlabs", "voicestudio"]
+
+
+def test_a_server_off_this_machine_needs_its_key(tmp_path, server):
+    (tmp_path / "polyweave.toml").write_text(
+        LOCAL.replace("127.0.0.1", "studio.example"), encoding="utf-8")
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert refused.value.code == "fetch.service-unconfigured"
+    assert server.sent == []

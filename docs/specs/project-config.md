@@ -136,6 +136,8 @@ key_env = "MESHY_API_KEY"      # the NAME of the variable, never the value
 schema  = "polyweave.service.toml"
 prices  = {}                   # a quoted price per output, for a service with no balance
 preserves = false              # true only where an edit leaves the unmasked pixels alone
+adapter = ""                   # the adapter, where the base's host does not say: a
+                               # server on this machine such as "voicestudio" (§PW729)
 plan    = ""                   # the key's plan where the service does not report it:
                                # "free" is non-commercial, any other name commercial
 terms   = ""                   # what the service's terms grant its files, in words: the
@@ -393,6 +395,21 @@ counts for `4.0`), and are refused only where none or several do, the refusal na
 named tables, a bare `[budget]` beside named services, or a `[budget.<name>]` for no declared
 service. A bare `[budget]` is always in credits, so a single service that bills in anything
 else is declared as a named one.
+
+**A free service on this machine needs no budget** (§PW729). `[service.<name>]` with
+`adapter = "voicestudio"` and a loopback `base` voices `sound.speak` and `voice.lines`
+lines on VoiceStudio: no `prices` row, no `key_env` and no `[budget.<name>]`, since it
+charges nothing, and each take still lands with its record and a ledger entry at zero.
+Having no price row, it is never chosen by the model a call buys, so the call names it as
+`service`. The model is the engine (`omnivoice`, `voxcpm2`), the voice a saved profile id,
+and the record keeps the engine's licence as VoiceStudio's `/models` states it, so a
+non-commercial engine's take is refused by `game.release_check` where `[project] sells`.
+
+```toml
+[service.voicestudio]
+base    = "http://127.0.0.1:3900"
+adapter = "voicestudio"
+```
 
 **The ledger entry names its service.** An entry from before it did is charged to the only
 service a project declares. Once there are several, `spent` refuses such an entry with

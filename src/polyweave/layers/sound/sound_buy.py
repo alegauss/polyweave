@@ -13,9 +13,11 @@ doors a picture and a mesh go through:
 
 The service is ElevenLabs' sound generation: one JSON request, answered with the audio.
 Its client is `services/elevenlabs.py`, and every purchase here goes through
-`services.service.buy` (§PW516). It answers MP3, so a sound bought for a cue declared
-in another format is transcoded by ffmpeg before it is captured, and the file on record
-is the one the game plays.
+`services.service.buy` (§PW516). A spoken line may instead be made on a free service on
+this machine, VoiceStudio (`services/voicestudio.py`, §PW729), which the service table's
+`adapter` names. Each answers its own format (ElevenLabs MP3, VoiceStudio WAV), so a
+sound for a cue declared in another is transcoded by ffmpeg before it is captured, and
+the file on record is the one the game plays.
 
 A `prices` row may be by the character, `{ per = "character", rate }` (§PW320): the
 words sent are counted before anything is, and where the service's subscription answers
@@ -235,6 +237,51 @@ def speak(
     )
 
 
+def _adapter(about: dict, spoken: bool) -> S.Service:
+    """The adapter a sound or a spoken line is made through (§PW729): the one the
+    service's `adapter` names, else the one its base's host says, else ElevenLabs."""
+    return S.provider(str(about.get("base") or ""), "speech" if spoken else "sound",
+                      elevenlabs.SERVICE.name, str(about.get("adapter") or ""))
+
+
+def _reached(name: str, about: dict, adapter: S.Service) -> tuple[str, str]:
+    """Where the service is and its key; a keyless one on this machine needs none."""
+    base = str(about.get("base") or "")
+    host = urllib.parse.urlsplit(base).netloc.rsplit(":", 1)[0] if base else ""
+    if adapter.keyless and not about.get("key_env") and (
+            host in S.LOOPBACK or f"[{host}]" in S.LOOPBACK):
+        return base, ""
+    return client.reached(name, about)
+
+
+def _priced(adapter: S.Service, name: str, about: dict, model: str, text: str,
+            bought: str) -> dict:
+    """What one take costs: nothing on a free adapter, which has no row to read, and
+    the project's row otherwise, counted by the words where it is by the character."""
+    if adapter.free:
+        return {"price": 0.0, "per": "call"}
+    return client.priced(name, about.get("prices") or {}, model, None, len(text),
+                         bought=bought)
+
+
+def _ignored_by(adapter: S.Service, delivery: dict) -> None:
+    """Refuse a delivery setting the adapter does not apply, before anything is made,
+    as `_applied` refuses one a model ignores (§PW717)."""
+    if adapter.applies is None:
+        return
+    named = {service_name: own for own, service_name in DELIVERY.items()}
+    ignored = [one for one in (named.get(k, k) for k in delivery)
+               if one not in adapter.applies]
+    if ignored:
+        raise PolyweaveError(
+            "sound.setting-ignored",
+            f"{adapter.name} does not apply {', '.join(ignored)}: a take would be "
+            "recorded at a setting it never got",
+            f"drop {', '.join(ignored)}, or speak it on a service that applies it; "
+            "nothing was made",
+            given=ignored[0], allowed=list(adapter.applies))
+
+
 def _bought(
     report, route: str, request: dict, *, words: str, cue, out, model: str,
     service, root, details: dict, inputs: list | None = None,
@@ -251,18 +298,21 @@ def _bought(
     target = _target(config, cue, out)
     name = config.service(service, model=model)
     about = config.services()[name]
-    base, key = client.reached(name, about)
-    priced = client.priced(
-        name, about.get("prices") or {}, model, None, len(words),
-        bought="spoken line" if details.get("spoken") else "sound",
-    )
+    spoken = bool(details.get("spoken"))
+    adapter = _adapter(about, spoken)
+    _ignored_by(adapter, details.get("delivery") or {})
+    base, key = _reached(name, about, adapter)
+    priced = _priced(adapter, name, about, model, words,
+                     "spoken line" if spoken else "sound")
     price = priced["price"]
-    if target.suffix.lower() != ".mp3" and not shutil.which("ffmpeg"):
+    answers = f".{adapter.answers}"
+    if target.suffix.lower() != answers and not shutil.which("ffmpeg"):
         raise PolyweaveError(
             "sound.no-encoder",
-            f"{target.name} wants {target.suffix[1:]}, the service answers MP3, and "
-            f"there is no ffmpeg on PATH to transcode it",
-            "put ffmpeg on PATH before spending, or ask for an .mp3",
+            f"{target.name} wants {target.suffix[1:]}, the service answers "
+            f"{adapter.answers.upper()}, and there is no ffmpeg on PATH to "
+            "transcode it",
+            f"put ffmpeg on PATH before spending, or ask for a {answers}",
         )
     trimming = bool(details.get("spoken")) and bool(config.get("voice.trim"))
     if trimming and not shutil.which("ffmpeg"):
@@ -276,7 +326,7 @@ def _bought(
     def shaped(body: bytes, details: dict) -> tuple[bytes, dict]:
         # The file on record is the one the game plays: the cue's format, and a take's
         # silence cut where [voice] trim asks.
-        played = body if target.suffix.lower() == ".mp3" else _transcoded(body, target)
+        played = body if target.suffix.lower() == answers else _transcoded(body, target)
         if trimming:
             played, cut = _trim(played, target, config.table("voice"))
             if cut:
@@ -287,7 +337,12 @@ def _bought(
     order = S.Order(
         service=name, base=base, key=key, price=price, root=here,
         asked={"call": "audio", "route": route, "payload": request,
-               "rate": priced["rate"] if priced["per"] == "character" else None},
+               "rate": priced["rate"] if priced["per"] == "character" else None,
+               # The same take in words any adapter reads, beside ElevenLabs' request.
+               "text": words, "voice": details.get("voice"), "model": model,
+               "language": language_of(locale) if (locale := (
+                   details.get("line") or {}).get("locale")) else None,
+               "speed": (details.get("delivery") or {}).get("speed")},
         kept={
             "out": target.relative_to(here).as_posix(),
             "prompt": words,
@@ -299,7 +354,7 @@ def _bought(
         priced=priced,
         shaped=shaped,
     )
-    entry = S.buy(elevenlabs.SERVICE, order, report)
+    entry = S.buy(adapter, order, report)
     answer = {**entry, "file": target.relative_to(here).as_posix(),
               "measured": _measured(target)}
     if details.get("spoken"):
@@ -685,7 +740,8 @@ def lines(
             allowed=locales,
         )
     name = config.service(service, model=model)
-    prices = config.services()[name].get("prices") or {}
+    about = config.services()[name]
+    adapter = _adapter(about, True)
     plan, current, unvoiced, adoptable = [], [], [], []
     table_at = provenance.relative(source, here)
     for row in rows:
@@ -702,8 +758,7 @@ def lines(
             # Each column in the voice its locale has, the shared one where it has none
             # of its own (§PW413).
             voice = voice_in(entities.get(who) or {}, one)
-            price = client.priced(name, prices, model, None, len(text),
-                                  bought="spoken line")["price"]
+            price = _priced(adapter, name, about, model, text, "spoken line")["price"]
             if not voice.get("id"):
                 # Priced all the same, so a set's cost is known before a voice is
                 # bought for it (§PW414).
@@ -747,6 +802,8 @@ def lines(
         "left": left["left"],
         "unit": left["unit"],
         "spent": False,
+        # A service on this machine charges nothing and draws on no ceiling (§PW729).
+        **({"free": True} if adapter.free else {}),
     }
     if not spend or not plan:
         return answer
@@ -952,7 +1009,10 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
                 if said.get(k) is not None}
     _applied(model, delivery)
     name = config.service(service, model=model)
-    prices = config.services()[name].get("prices") or {}
+    about = config.services()[name]
+    adapter = _adapter(about, True)
+    # Before any line is planned, as a model's ignored setting is (§PW729).
+    _ignored_by(adapter, delivery)
     plan, current, adoptable = [], [], []
     script_at = provenance.relative(where, here)
     for one in said["lines"]:
@@ -977,8 +1037,7 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
             continue
         if taken:
             adoptable.append({**at, **_offered(model)})
-        price = client.priced(name, prices, model, None, len(text),
-                                  bought="spoken line")["price"]
+        price = _priced(adapter, name, about, model, text, "spoken line")["price"]
         plan.append({**at, "text": text, "characters": len(text), "price": price,
                      "line": line, **({"retake": True} if again else {})})
     left = purchase.remaining(str(here), service=name)
@@ -990,6 +1049,7 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
         "price": round(sum(one["price"] for one in plan), 6),
         "left": left["left"], "unit": left["unit"], "spent": False,
         **({"opening": opening} if opening else {}),
+        **({"free": True} if adapter.free else {}),
     }
     if not spend or not plan:
         return answer
@@ -1313,7 +1373,7 @@ _SHAPED = {".wav": ["-f", "wav", "-c:a", "pcm_s16le"],
 
 
 def _transcoded(body: bytes, target: Path) -> bytes:
-    """The service's MP3 in the format the cue declares, through ffmpeg's pipes."""
+    """The service's audio in the format the cue declares, through ffmpeg's pipes."""
     done = subprocess.run(
         [shutil.which("ffmpeg"), "-v", "error", "-i", "pipe:0",
          *_SHAPED[target.suffix.lower()], "pipe:1"],
@@ -1322,7 +1382,7 @@ def _transcoded(body: bytes, target: Path) -> bytes:
     if done.returncode or not done.stdout:
         raise PolyweaveError(
             "fetch.nothing-arrived",
-            f"ffmpeg could not turn the service's MP3 into {target.suffix[1:]}",
+            f"ffmpeg could not turn the service's audio into {target.suffix[1:]}",
             "read the detail; nothing was ledgered",
             detail=done.stderr[:400].decode("utf-8", "replace"),
         )

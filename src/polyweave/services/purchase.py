@@ -273,10 +273,14 @@ def capture(
     # service where the adapter could, as ElevenLabs' tier, and declared where not. Kept
     # here rather than by each adapter, so a new one cannot forget it.
     engine = dict(engine or {"name": "service"})
-    plan = engine.get("tier") or project.services()[service].get("plan", "")
+    plan = (engine.get("tier") or engine.get("plan")
+            or project.services()[service].get("plan", ""))
     if plan:
         engine["plan"] = plan
-        engine["commercial"] = plan not in provenance.NON_COMMERCIAL
+        # A licence the adapter read off the model's weights is its own judgement,
+        # and a category it could not judge stays unjudged (§PW729).
+        if "commercial" not in engine and "licence_category" not in engine:
+            engine["commercial"] = plan not in provenance.NON_COMMERCIAL
     if bought not in BOUGHT:
         raise PolyweaveError(
             "fetch.unknown-purchase",

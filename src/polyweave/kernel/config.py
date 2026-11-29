@@ -187,6 +187,9 @@ KERNEL_DEFAULTS: dict[str, Any] = {
     "service": {
         "base": "",  # naming no service is how a project that buys nothing says so
         "key_env": "",
+        # The adapter that speaks to it where its base's host does not say, as a
+        # server on this machine does: "voicestudio" (§PW729). Empty reads the host.
+        "adapter": "",
         # What the service was proved to accept, learned by probing (§PW19).
         "schema": "polyweave.service.toml",
         # A price per output, keyed `<model>:<speed>` or `<model>`, for a service with

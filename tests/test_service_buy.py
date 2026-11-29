@@ -175,7 +175,7 @@ def test_a_paid_domain_speaks_no_http_itself(module):
 
 def test_each_paid_provider_is_an_adapter():
     assert set(S.providers()) == {"meshy", "tripo", "rodin", "ideogram", "scenario",
-                                  "elevenlabs"}
+                                  "elevenlabs", "voicestudio"}
 
 
 def test_the_domain_shapes_the_bytes_before_they_are_kept(project):
