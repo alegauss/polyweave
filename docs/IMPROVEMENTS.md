@@ -127,6 +127,31 @@ positioned graphic with an absolute interval, validate it before rendering, comp
 in the same encode and record it as a visual input. A test should show a price block
 through its two specified intervals and the uncovered gameplay between them.
 
+### §PW734 A local vision description of each frame
+
+Found in urdido (UR93, 2026-11-29), from Jogarei's Radar de Ofertas. To pin "olha o
+tamanho desse bicho" to the monster in a store trailer, the agent needed the second
+where the monster first appears. It pulled a contact sheet with ffmpeg, looked at it,
+and read 41.5 s off a frame by eye. urdido now indexes a clip's shot cuts, black and
+still stretches (`urdido footage`), but a shot still has no words saying what it shows,
+so a pin cannot name what it wants.
+
+What exists in polyweave:
+
+- `picture.faults` (`layers/picture/faults.py`) already reaches the local `[vision]`
+  server (Ollama, refused when not on this machine), but asks only its fixed fault list.
+- `picture.describe` is a paid Ideogram call that turns an approved picture into a
+  `json_prompt`; it spends per frame and is meant for re-drawing, not for finding.
+
+What polyweave should do: an operation that asks the local vision model what each of a
+batch of frames shows, in one short sentence per frame, plus the on-screen text or HUD
+it sees. It should keep the answer on each frame's record keyed by the frame's sha256,
+so a frame is described once, and refuse a non-local server as `picture.faults` does.
+urdido would extract one key frame per shot and store the sentences in its footage
+index; a pin (`at = { find = "the big monster" }`) then picks the best-matching shot.
+
+No workaround was written in urdido: the remainder of UR93 waits on this line.
+
 ## Block P — Music and sound a game can ship
 
 ### §PW729 A local voice service beside ElevenLabs

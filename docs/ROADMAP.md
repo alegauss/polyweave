@@ -35,6 +35,7 @@
 ## Block O — A person sees and answers
 
 - 📋 **PW733** (deps: —) **A video cut cannot keep a timed price panel visible over gameplay** — Jogarei needs readable deal details over moving trailers without a second export to burn the text in. → §PW733
+- 📋 **PW734** (deps: —) **No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet** — urdido cannot pin a shot to a named thing in a trailer without an agent reading frames by hand, and picture.describe would bill every frame. → §PW734
 
 ## Block P — Music and sound a game can ship
 
