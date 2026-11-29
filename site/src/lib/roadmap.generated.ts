@@ -63,7 +63,7 @@ export const generatedTasks: GeneratedTask[] = [
     id: "PW732",
     block: "D",
     symptom: "A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger",
-    why: "Meshy rigs a biped for 5 credits and animates it for 3 an action; without an operation that spend escapes the budget and the record.",
+    why: "mesh.animate is still to come: library actions by id on a rig mesh.rig made, 3 credits an action, the library listable for free.",
     deps: [],
   },
   {

@@ -171,7 +171,8 @@ COUNTED = ("text", "prompt")
 
 #: The free operation beside a paid one, where the item may not need a purchase. Named
 #: by operation, so the window says it in the person's language.
-CHEAPER = {"picture.buy": "picture.fit", "picture.vary": "picture.fit"}
+CHEAPER = {"picture.buy": "picture.fit", "picture.vary": "picture.fit",
+           "mesh.rig": "motion.bake"}
 
 #: How a paid operation prices its arguments where a model and a speed do not say it
 #: (§PW731): a textured mesh's own row, a training run's `<kind>:train`, a variation's

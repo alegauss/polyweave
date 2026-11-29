@@ -1284,6 +1284,24 @@ export interface MeshBuyArgs {
   root?: string
 }
 
+/** Rig a mesh on the service, against the ceiling, as a purchase (§PW732). */
+export interface MeshRigArgs {
+  /** the .glb to rig, under the project */
+  mesh?: string
+  /** where the rigged .glb lands, under the project */
+  out?: string
+  /** two legs or four; default "biped" */
+  kind?: "biped" | "quadruped"
+  /** a biped's bones, as the service names them; default "meshyrig" */
+  skeleton?: "meshyrig" | "mixamo" | "ue5_mannequin" | "max_biped" | "unity_humanoid" | "maya_human_ik" | "blender_rigify_basic_human" | "cc5_hd_neutral_base" | "daz_genesis9"
+  /** its height in metres; the service's own if unset; from 0 to … */
+  height?: number
+  /** the [service.<name>] to use; needed only where there are several */
+  service?: string
+  /** the project whose ledger this is; default "." */
+  root?: string
+}
+
 /** Fit, weight, compile and bake one clip on one mesh, by name. */
 export interface MotionBakeArgs {
   /** the clip file, as a path under the project */
@@ -3311,6 +3329,7 @@ export interface Operations {
   "measure.take": MeasureTakeArgs
   "mesh.budget": MeshBudgetArgs
   "mesh.buy": MeshBuyArgs
+  "mesh.rig": MeshRigArgs
   "motion.bake": MotionBakeArgs
   "music.from_audio": MusicFromAudioArgs
   "music.from_midi": MusicFromMidiArgs
@@ -3462,7 +3481,7 @@ export interface Operations {
 }
 
 /** The operations whose every argument may be left out. */
-export type Bare = "accept.verify" | "capture.declared" | "engine.check" | "engine.find" | "engine.perf" | "engine.run_declared" | "engine.states" | "game.boot" | "game.compare_runs" | "game.crash_read" | "game.export_smoke" | "game.open" | "game.release_check" | "game.replay_rates" | "game.test" | "kit.list" | "kit.prove" | "level.fields" | "level.probe" | "level.validate" | "loop.assets" | "loop.bounds" | "loop.pending" | "loop.report" | "loop.runs" | "measure.available" | "measure.pressure" | "mesh.buy" | "offscreen.routes" | "picture.batch" | "picture.buy" | "picture.upscale" | "project.adoption" | "project.check" | "project.init" | "project.inventory" | "provenance.credits" | "provenance.generated" | "provenance.outdated" | "provenance.unrecorded" | "provenance.verify" | "purchase.held" | "purchase.ledger" | "purchase.remaining" | "purchase.spent" | "render.plan" | "review.canon" | "review.state" | "review.words" | "revision.open" | "schema.read" | "sound.buy" | "sound.declared" | "sound.speak" | "style.read" | "style.train" | "tables.check" | "units.engine_scale" | "verdict.answers" | "video.buy" | "voice.compare" | "voice.design" | "voice.find" | "voice.lines" | "words.check" | "words.glyphs" | "words.unlisted" | "world.read" | "world.validate"
+export type Bare = "accept.verify" | "capture.declared" | "engine.check" | "engine.find" | "engine.perf" | "engine.run_declared" | "engine.states" | "game.boot" | "game.compare_runs" | "game.crash_read" | "game.export_smoke" | "game.open" | "game.release_check" | "game.replay_rates" | "game.test" | "kit.list" | "kit.prove" | "level.fields" | "level.probe" | "level.validate" | "loop.assets" | "loop.bounds" | "loop.pending" | "loop.report" | "loop.runs" | "measure.available" | "measure.pressure" | "mesh.buy" | "mesh.rig" | "offscreen.routes" | "picture.batch" | "picture.buy" | "picture.upscale" | "project.adoption" | "project.check" | "project.init" | "project.inventory" | "provenance.credits" | "provenance.generated" | "provenance.outdated" | "provenance.unrecorded" | "provenance.verify" | "purchase.held" | "purchase.ledger" | "purchase.remaining" | "purchase.spent" | "render.plan" | "review.canon" | "review.state" | "review.words" | "revision.open" | "schema.read" | "sound.buy" | "sound.declared" | "sound.speak" | "style.read" | "style.train" | "tables.check" | "units.engine_scale" | "verdict.answers" | "video.buy" | "voice.compare" | "voice.design" | "voice.find" | "voice.lines" | "words.check" | "words.glyphs" | "words.unlisted" | "world.read" | "world.validate"
 
 /** Every operation `describe` listed when this file was written. */
 export const OPERATIONS = [
@@ -3565,6 +3584,7 @@ export const OPERATIONS = [
   "measure.take",
   "mesh.budget",
   "mesh.buy",
+  "mesh.rig",
   "motion.bake",
   "music.from_audio",
   "music.from_midi",

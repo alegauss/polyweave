@@ -11,9 +11,16 @@ from polyweave.kernel.errors import PolyweaveError
 from . import client
 from . import service as S
 
-#: The three routes, and where each is asked after.
+#: The three routes a mesh is bought by, the rig of one (§PW732), and where each is
+#: asked after.
 ROUTES = {"text": "/openapi/v2/text-to-3d", "image": "/openapi/v1/image-to-3d",
-          "views": "/openapi/v1/multi-image-to-3d"}
+          "views": "/openapi/v1/multi-image-to-3d", "rig": "/openapi/v1/rigging"}
+
+#: The skeletons Meshy rigs a biped to, as its rigging route names them; a quadruped
+#: takes its own.
+SKELETONS = ("meshyrig", "mixamo", "ue5_mannequin", "max_biped", "unity_humanoid",
+             "maya_human_ik", "blender_rigify_basic_human", "cc5_hd_neutral_base",
+             "daz_genesis9")
 
 #: The most pictures one task takes beside the front: three other views.
 MOST_VIEWS = 3
@@ -24,9 +31,28 @@ def _data_uri(source: Path) -> str:
     return f"data:{client.mime(source)};base64,{encoded}"
 
 
+def _rig_request(asked: dict) -> dict:
+    """A rig of a mesh Meshy made, by its task, or of a .glb sent whole (§PW732)."""
+    request: dict = {"animation_type": asked["animation_type"]}
+    if asked.get("task"):
+        request["input_task_id"] = asked["task"]
+    else:
+        request["model_url"] = (
+            "data:model/gltf-binary;base64,"
+            + base64.b64encode(Path(asked["mesh"]).read_bytes()).decode("ascii"))
+    if asked["animation_type"] == "biped":
+        request["skeleton_template"] = asked["skeleton"]
+    if asked.get("height") is not None:
+        request["height_meters"] = float(asked["height"])
+    return request
+
+
 def submit(order: S.Order) -> str:
     asked = order.asked
     route = asked["route"]
+    if route == "rig":
+        return S.call("POST", order.base + ROUTES[route], order.key,
+                      _rig_request(asked)).get("result")
     request = {
         "ai_model": asked["model"],
         "topology": "triangle",
@@ -68,7 +94,19 @@ def poll(order: S.Order, task: str, report) -> dict:
 
 
 def deliver(order: S.Order, task: str, finished: dict) -> S.Delivery:
-    link = (finished.get("model_urls") or {}).get("glb")
+    if order.asked["route"] == "rig":
+        result = finished.get("result") or {}
+        link = result.get("rigged_character_glb_url")
+        moves = sorted(k.removesuffix("_glb_url") for k, v in
+                       (result.get("basic_animations") or {}).items()
+                       if k.endswith("_glb_url") and "armature" not in k and v)
+        details = {"basic_animations": moves} if moves else {}
+        spent = finished.get("consumed_credits")
+        if link:
+            return S.Delivery(task=task, link=link, details=details,
+                              reported=float(spent) if spent is not None else None)
+    else:
+        link = (finished.get("model_urls") or {}).get("glb")
     if not link:
         raise PolyweaveError(
             "fetch.nothing-arrived",
@@ -85,6 +123,6 @@ def balance(base: str, key: str) -> float:
 
 
 SERVICE = S.Service(
-    name="meshy", media=("mesh",), hosts=("meshy",),
+    name="meshy", media=("mesh", "rig"), hosts=("meshy",),
     submit=submit, poll=poll, deliver=deliver, balance=balance,
 )

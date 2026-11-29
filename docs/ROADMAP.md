@@ -10,7 +10,7 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-- 📋 **PW732** (deps: —) **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — Meshy rigs a biped for 5 credits and animates it for 3 an action; without an operation that spend escapes the budget and the record. → §PW732
+- ⏳ **PW732** (deps: —) **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — mesh.animate is still to come: library actions by id on a rig mesh.rig made, 3 credits an action, the library listable for free. → §PW732
 
 ## Block E — One world with the engine
 
@@ -86,6 +86,12 @@
   Spinhold's runs write the event trace, the probe gives the declared pressure per
   second, level.trace lays the two together, and accept.check holds bounds a person set
   (alive never above N, a peak above the phase before), naming the rule broken.
+
+## Done when — PW732
+
+- **mesh.animate buys library actions on a rig mesh.rig made** A test sends two action
+  ids with the rig's task id, is priced at the animate row per action, records each clip
+  against the rigged mesh, and lists the library without spending.
 
 ## Non-goals
 

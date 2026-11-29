@@ -52,7 +52,8 @@ LAYER = Layer(
     # 19,186 with render.bake's masks and mesh.budget, a bought mesh brought to a game's
     # budget (§PW630, §PW634).
     # 19,903 with render.in_game, a baked model drawn again in the game (§PW495).
-    tools=20_300,
+    # About 20,620 with mesh.rig, a bought mesh rigged through the ceiling (§PW732).
+    tools=21_300,
     census={
         "polyweave.layers.geometry.port:read": (
             "internal", "a family file checked, inside port.run"),

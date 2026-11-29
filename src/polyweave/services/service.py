@@ -223,7 +223,11 @@ def buy(adapter: Service, order: Order, report=None) -> dict | list[dict]:
             "the service accepted the request and returned no task id",
             "read the service's answer; nothing was ledgered",
         )
-    finished = adapter.poll(order, handle, report) if adapter.poll else handle
+    try:
+        finished = adapter.poll(order, handle, report) if adapter.poll else handle
+    except PolyweaveError:
+        _refunded(adapter, order, before, pending)
+        raise
     got = adapter.deliver(order, handle, finished)
     after = adapter.balance(order.base, order.key) if adapter.balance else None
     details = {**(order.kept.get("details") or {}), **adapter.details, **got.details}
@@ -274,6 +278,24 @@ def buy(adapter: Service, order: Order, report=None) -> dict | list[dict]:
     if report is not None:
         report.stage("downloading", progress=0.9, note="taking delivery of it")
     return delivered(got.link, kept, root)
+
+
+def _refunded(adapter: Service, order: Order, before: float | None,
+              pending: str | None) -> None:
+    """Take a failed task's charge off where the balance says nothing was spent.
+
+    A task the provider took and then failed stays owed, since whether it charged is
+    unknown (§PW179). Where the balance read before it is read again unmoved, as Meshy
+    leaves it for a failed rig it refunds (§PW732), the charge was never made.
+    """
+    if pending is None or before is None or adapter.balance is None:
+        return
+    try:
+        after = adapter.balance(order.base, order.key)
+    except Exception:  # noqa: BLE001 - an unread balance leaves the charge owed
+        return
+    if after >= before:
+        _settle(pending, order.root)
 
 
 def _settle(pending: str | None, root) -> None:

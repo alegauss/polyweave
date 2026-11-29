@@ -36,7 +36,7 @@ from polyweave.kernel.errors import PolyweaveError
 from polyweave.layers.words.world import ENTITY, WORLD, from_world
 from polyweave.services import client, purchase
 from polyweave.services import service as S
-from polyweave.services.meshy import MOST_VIEWS
+from polyweave.services.meshy import MOST_VIEWS, SKELETONS
 
 
 @operation("mesh.buy", kind="fetch", injects=("report",), spends=True)
@@ -168,6 +168,98 @@ def buy(
         },
     )
     return S.buy(adapter, order, report)
+
+
+#: What a mesh is rigged as: two legs or four.
+KINDS = ("biped", "quadruped")
+
+
+@operation("mesh.rig", kind="fetch", injects=("report",), spends=True)
+def rig(
+    report=None,
+    mesh: Annotated[str, Param("the .glb to rig, under the project")] = None,
+    out: Annotated[str, Param("where the rigged .glb lands, under the project")] = None,
+    *,
+    kind: Annotated[str, Param("two legs or four", choices=KINDS)] = "biped",
+    skeleton: Annotated[
+        str, Param("a biped's bones, as the service names them", choices=SKELETONS)
+    ] = "meshyrig",
+    height: Annotated[
+        float, Param("its height in metres; the service's own if unset", lo=0.0)
+    ] = None,
+    service: Annotated[str, purchase.SERVICE] = None,
+    root: Annotated[str, Param("the project whose ledger this is")] = ".",
+) -> dict:
+    """Rig a mesh on the service, against the ceiling, as a purchase (§PW732).
+
+    Priced by the `rig` row (`rig:quadruped`); the mesh must face +Z. The rigged .glb
+    is recorded against the mesh. `motion.bake` fits a skeleton locally, free.
+    """
+    config = load(root)
+    here = config.root
+    body = here / str(mesh or "")
+    if not mesh or not body.is_file() or body.suffix.lower() != ".glb":
+        raise PolyweaveError(
+            "fetch.no-reference",
+            f"there is no .glb at {body} to rig",
+            "name a .glb under the project, such as one mesh.buy wrote",
+            given=mesh,
+        )
+    if not out or Path(out).suffix.lower() != ".glb" or here / out == body:
+        raise PolyweaveError(
+            "fetch.missing-field",
+            "a rig is written to a .glb of its own beside the mesh it rigs",
+            "pass out, a new .glb path under the project",
+            given=out,
+        )
+    name = config.service(service, model="rig")
+    about = config.services()[name]
+    base, key = _reached(name, about)
+    adapter = _rigger(base, name)
+    price = _rig_priced({"kind": kind, "service": name}, config)["price"]
+    sold = purchase.find(provenance.sha256_of(body)[0], root=here) or {}
+    task = (str(sold["task_id"]).removeprefix(f"{name}:")
+            if sold.get("service") == name and str(sold.get("task_id", "")).startswith(
+                f"{name}:") else None)
+    asked = {"route": "rig", "mesh": body, "task": task, "animation_type": kind,
+             "skeleton": skeleton, "height": height}
+    rigged = {"of": provenance.relative(body, here), "kind": kind,
+              "sent": "task" if task else "file", "height": height,
+              **({"skeleton": skeleton} if kind == "biped" else {})}
+    order = S.Order(
+        service=name, base=base, key=key, price=price, root=here, asked=asked,
+        kept={"out": out, "reference": rigged["of"], "bought": "mesh",
+              "engine": {"name": name, "model": "rig"}, "details": {"rig": rigged}},
+    )
+    return S.buy(adapter, order, report)
+
+
+def _rigger(base: str, name: str) -> S.Service:
+    """The adapter that rigs on this service's base, refused where its host belongs to
+    a provider that rigs nothing, rather than sent another provider's request."""
+    every = S.providers()
+    hosted = [one for one in every.values() if any(h in base for h in one.hosts)]
+    if hosted and not any("rig" in one.media for one in hosted):
+        riggers = sorted(n for n, one in every.items() if "rig" in one.media)
+        raise PolyweaveError(
+            "fetch.bad-choice",
+            f"{name} is {hosted[0].name}, which rigs nothing polyweave can ask for",
+            f"rig on a service whose base is {', '.join(riggers)}'s, or with "
+            "motion.bake locally",
+            given=name,
+            allowed=riggers,
+        )
+    return S.provider(base, "rig", "meshy")
+
+
+@purchase.priced_by("mesh.rig")
+def _rig_priced(args: dict, config) -> dict:
+    """What one rig costs: the `rig` row, or `rig:quadruped` for four legs (§PW732)."""
+    four = args.get("kind") == "quadruped"
+    name = config.service(args.get("service") or None, model="rig")
+    found = client.priced(name, config.services()[name].get("prices") or {}, "rig",
+                          "quadruped" if four else None, bought="rig")
+    return {"service": name, "model": "rig", **found}
 
 
 @purchase.priced_by("mesh.buy")

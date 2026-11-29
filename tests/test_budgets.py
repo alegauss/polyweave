@@ -231,7 +231,8 @@ from polyweave.surface.capabilities import capabilities
 #: 192,249 with video.cut's around and video.library (§PW713, §PW714, 2026-11-23).
 #: 193,100 with video.claims and store.description's cited (§PW716, 2026-11-23).
 #: 196,026 with voice.find and voice.compare (§PW719, 2026-11-23).
-DESCRIBE = 196_800
+#: about 197,650 with mesh.rig and picture.gate's supplied (§PW732, §PW730, 2026-11-29).
+DESCRIBE = 198_400
 #: capabilities(probe=False), which carries describe() and the codes: 54,155, then
 #: 54,590 with asset.brief (§PW131), then 55,225 with measure.digest (§PW141), then
 #: 55,803 with cost.read, its code and `fresh` (§PW143, §PW144), then 56,825 with
@@ -419,7 +420,9 @@ DESCRIBE = 196_800
 #: 211,146 with video.claims and its code (§PW716, 2026-11-23).
 #: 214,097 with stock.commons, voice.find and voice.compare (§PW718, §PW719,
 #: 2026-11-23).
-CAPABILITIES = 214_800
+#: about 215,720 with mesh.rig, picture.gate's supplied and picture.not-supplied
+#: (§PW732, §PW730, 2026-11-29).
+CAPABILITIES = 216_500
 #: The largest refusal: an unknown code, its `allowed` cut to 40 names, 1,154.
 ERROR = 1_400
 #: One verb's `--help`: render.bake's thirty parameters, 3,847.

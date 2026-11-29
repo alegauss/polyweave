@@ -31,7 +31,8 @@ Expected: `mesh.rig` (a ledgered mesh's task or a .glb, skeleton and type as par
 the rigged .glb recorded against the mesh it rigs) and `mesh.animate` (library actions
 by id, the library free to list), priced and ledgered like `mesh.buy`. Both go through
 `S.provider` so Tripo's rig can follow. The free local fit (`layers/motion/skeleton.py`)
-is named as `cheaper`. Tests: a 422 or a refunded failure leaves no charge.
+is named as `cheaper`. `mesh.rig` landed (docs/specs/fetching.md); `mesh.animate` is
+left, sent the `rig_task_id` the rig's ledger entry keeps as `meshy:<id>`.
 
 ## Block E — One world with the engine
 

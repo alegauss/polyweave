@@ -502,6 +502,20 @@ are modelled in preview, untextured, and another service or a prompt with `textu
 `fetch.bad-choice`, as is a `texture_prompt` on an untextured buy. Cottony's pink mallet
 and rainbow star went round the ceiling through its own client for want of this.
 
+**A bought mesh is rigged as a purchase too** (§PW732). `mesh.rig` sends a `.glb` to
+Meshy's auto-rig (`/openapi/v1/rigging`) through the same doors as a buy, priced by the
+`rig` row (`rig:quadruped` for `kind = "quadruped"`). A mesh the same service sold, by the
+ledger entry for its bytes, is sent as its `input_task_id`; any other `.glb` as a data
+URI. A biped takes `skeleton` (`meshyrig` and the templates Meshy names) and either takes
+`height` in metres; the mesh must face +Z. The rigged `.glb` lands at `out`, a new file,
+recorded with the mesh as its `mesh` input and `details.rig` saying what it rigs, how it
+was sent and as what, and `basic_animations` naming the walk and run Meshy made beside it,
+which are not taken delivery of. A service whose host belongs to a provider that rigs
+nothing is `fetch.bad-choice`, and the quote's `cheaper` is `motion.bake`, which fits a
+body plan locally for free. **A failed task the balance shows refunded is not owed**: any
+task that fails after it was sent stays owed, except where the balance read before it is
+read again unmoved, as Meshy leaves it for a pose it could not find.
+
 **Rodin is the third mesh service** (§PW446), for a part that needs clean topology: a
 service whose `base` is on `hyper3d` or `deemos` (Hyper3D's v2 API) is spoken to as
 Rodin. `model` is its `tier` (`Gen-2` and the like, each with its own `prices` row) and
