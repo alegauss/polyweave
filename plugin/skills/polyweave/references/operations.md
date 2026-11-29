@@ -28,7 +28,7 @@
 | Visual effects | `vfx.build`, `vfx.preview`, `panel.build`, `panel.capture`, `picture.sew`, `icons.build` |
 | A teaser | `video.cut`, `capture.web`, `capture.instance`, `capture.card`, `video.buy` (paid), `video.check`, `video.measure`, `video.pauses`, `video.safe_area`, `store.thumbnail`, `store.thumbnails`, `video.sheet`, `video.labels`, `video.library`, `video.claims`, `store.description` |
 | A project's look | `style.read`, `style.drift` (before a person looks), `style.train` |
-| Buy a drawing | `picture.buy`, `picture.batch`, `picture.gate`, `picture.faults`, `picture.letters`, `picture.describe`, `picture.vary`, `picture.upscale`, `picture.against_parent`, `picture.fit`, `picture.collect` |
+| Buy a drawing | `picture.buy`, `picture.batch`, `picture.gate`, `picture.faults`, `picture.shows`, `picture.letters`, `picture.describe`, `picture.vary`, `picture.upscale`, `picture.against_parent`, `picture.fit`, `picture.collect` |
 | A stock picture, with its licence | `stock.find`, `stock.fetch`, `stock.clip`, `stock.commons` |
 | Before buying a mesh | `reference.pick`, `reference.prepare`, `reference.register`, `reference.frames`, `reference.objects`, `reference.sample`, `reference.regions`, `reference.minimap`, `reference.events`, `reference.compare`, `reference.transcription`, `reference.transcribed`, `reference.draft`, `shape.check`, `shape.silhouette`, `shape.turntable` |
 | Paid meshes | `mesh.buy`, `mesh.rig`, `mesh.animate`, `purchase.remaining`, `purchase.quote`, `purchase.allow`, `purchase.held`, `schema.validate`, `schema.read`, `schema.proved` |
@@ -38,5 +38,5 @@
 | Motion | `clip.new`, `clip.read`, `clip.set_key`, `clip.retime`, `clip.write`, `clip.compiled` |
 | A skeleton | `skeleton.plan`, `skeleton.shared`, `skeleton.joints_in`, `skeleton.plays`, `sprites.matched` |
 
-A long operation (`asynchronous` in `describe`) takes `--job`;
+A long operation (`asynchronous`) takes `--job`;
 `job poll|result|cancel <handle>` follows it.

@@ -1610,6 +1610,18 @@ export interface PictureSewArgs {
   root?: string
 }
 
+/** What each picture or video frame shows, in a sentence, read by a local model. */
+export interface PictureShowsArgs {
+  /** pictures under the project; default [] */
+  pictures?: unknown[]
+  /** or a video under the project, read at seconds */
+  video?: string
+  /** with video: the seconds of each frame; default [] */
+  seconds?: unknown[]
+  /** the project the paths resolve against; default "." */
+  root?: string
+}
+
 /** Buy a larger copy of a picture from a Scenario upscaler (§PW689). */
 export interface PictureUpscaleArgs {
   /** the picture to enlarge, under the project */
@@ -3369,6 +3381,7 @@ export interface Operations {
   "picture.gate": PictureGateArgs
   "picture.letters": PictureLettersArgs
   "picture.sew": PictureSewArgs
+  "picture.shows": PictureShowsArgs
   "picture.upscale": PictureUpscaleArgs
   "picture.vary": PictureVaryArgs
   "picture.vector": PictureVectorArgs
@@ -3498,7 +3511,7 @@ export interface Operations {
 }
 
 /** The operations whose every argument may be left out. */
-export type Bare = "accept.verify" | "capture.declared" | "engine.check" | "engine.find" | "engine.perf" | "engine.run_declared" | "engine.states" | "game.boot" | "game.compare_runs" | "game.crash_read" | "game.export_smoke" | "game.open" | "game.release_check" | "game.replay_rates" | "game.test" | "kit.list" | "kit.prove" | "level.fields" | "level.probe" | "level.validate" | "loop.assets" | "loop.bounds" | "loop.pending" | "loop.report" | "loop.runs" | "measure.available" | "measure.pressure" | "mesh.animate" | "mesh.buy" | "mesh.rig" | "offscreen.routes" | "picture.batch" | "picture.buy" | "picture.upscale" | "project.adoption" | "project.check" | "project.init" | "project.inventory" | "provenance.credits" | "provenance.generated" | "provenance.outdated" | "provenance.unrecorded" | "provenance.verify" | "purchase.held" | "purchase.ledger" | "purchase.remaining" | "purchase.spent" | "render.plan" | "review.canon" | "review.state" | "review.words" | "revision.open" | "schema.read" | "sound.buy" | "sound.declared" | "sound.speak" | "style.read" | "style.train" | "tables.check" | "units.engine_scale" | "verdict.answers" | "video.buy" | "voice.compare" | "voice.design" | "voice.find" | "voice.lines" | "words.check" | "words.glyphs" | "words.unlisted" | "world.read" | "world.validate"
+export type Bare = "accept.verify" | "capture.declared" | "engine.check" | "engine.find" | "engine.perf" | "engine.run_declared" | "engine.states" | "game.boot" | "game.compare_runs" | "game.crash_read" | "game.export_smoke" | "game.open" | "game.release_check" | "game.replay_rates" | "game.test" | "kit.list" | "kit.prove" | "level.fields" | "level.probe" | "level.validate" | "loop.assets" | "loop.bounds" | "loop.pending" | "loop.report" | "loop.runs" | "measure.available" | "measure.pressure" | "mesh.animate" | "mesh.buy" | "mesh.rig" | "offscreen.routes" | "picture.batch" | "picture.buy" | "picture.shows" | "picture.upscale" | "project.adoption" | "project.check" | "project.init" | "project.inventory" | "provenance.credits" | "provenance.generated" | "provenance.outdated" | "provenance.unrecorded" | "provenance.verify" | "purchase.held" | "purchase.ledger" | "purchase.remaining" | "purchase.spent" | "render.plan" | "review.canon" | "review.state" | "review.words" | "revision.open" | "schema.read" | "sound.buy" | "sound.declared" | "sound.speak" | "style.read" | "style.train" | "tables.check" | "units.engine_scale" | "verdict.answers" | "video.buy" | "voice.compare" | "voice.design" | "voice.find" | "voice.lines" | "words.check" | "words.glyphs" | "words.unlisted" | "world.read" | "world.validate"
 
 /** Every operation `describe` listed when this file was written. */
 export const OPERATIONS = [
@@ -3625,6 +3638,7 @@ export const OPERATIONS = [
   "picture.gate",
   "picture.letters",
   "picture.sew",
+  "picture.shows",
   "picture.upscale",
   "picture.vary",
   "picture.vector",

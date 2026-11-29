@@ -1076,6 +1076,21 @@ On Shio's 24 marketplace photos (2026-11-23, `qwen2.5vl:7b`) the current set rea
 and a control with garbled lettering read `pseudo-text` where it was; the photos the
 owner rejected had been overwritten by their re-buys, so they could not be read again.
 
+## What a frame shows, read locally (§PW734)
+
+`picture.shows(pictures)` or `picture.shows(video=, seconds=)` asks the same local
+`[vision]` model, through the same client and the same refusal of a server elsewhere,
+what each picture or each video frame shows: `shows`, one plain sentence of its subject
+and what happens, and `text`, the words or numbers on screen verbatim. It is for finding a
+shot by what is in it (urdido pinning a line to "the big monster" in a trailer), where an
+agent read a second off a contact sheet by eye and `picture.describe` would bill every
+frame. A video frame is read with ffmpeg at each second asked. Each answer is kept under
+`[paths] work` `vision/` by the frame's sha256, the model and the question's version, so
+a frame, from a file or a video, is asked once, and `cached` says which were. A frame the
+server could not read past the first is in `unread` with why. It is a model's reading,
+for finding footage, never a verdict, and spends nothing. Pictures and a video together,
+or a video with no seconds, is `fetch.missing-field`.
+
 ## A delivery setting a model ignores (§PW717)
 
 `sound.speak` and `voice.lines` send `stability`, `similarity`, `style` and `speed` as

@@ -52,32 +52,6 @@ verdict, and each gap it met is a filed line.
 
 ## Block O — A person sees and answers
 
-### §PW734 A local vision description of each frame
-
-Found in urdido (UR93, 2026-11-29), from Jogarei's Radar de Ofertas. To pin "olha o
-tamanho desse bicho" to the monster in a store trailer, the agent needed the second
-where the monster first appears. It pulled a contact sheet with ffmpeg, looked at it,
-and read 41.5 s off a frame by eye. urdido now indexes a clip's shot cuts, black and
-still stretches (`urdido footage`), but a shot still has no words saying what it shows,
-so a pin cannot name what it wants.
-
-What exists in polyweave:
-
-- `picture.faults` (`layers/picture/faults.py`) already reaches the local `[vision]`
-  server (Ollama, refused when not on this machine), but asks only its fixed fault list.
-- `picture.describe` is a paid Ideogram call that turns an approved picture into a
-  `json_prompt`; it spends per frame and is meant for re-drawing, not for finding.
-
-Wanted: an operation that asks the local model what each frame of a batch shows, one
-sentence plus the on-screen text, taking pictures or a video with times. It shares
-`picture.faults`' client (`_server`, `_sized`, `_asked`) and its local-only refusal, and
-caches by sha256, model and prompt version under `.polyweave/`, since a frame urdido
-extracts has no record. urdido would extract one key frame per shot and store the
-sentences in its footage index; a pin (`at = { find = "the big monster" }`) then picks
-the best-matching shot.
-
-No workaround was written in urdido: the remainder of UR93 waits on this line.
-
 ## Block P — Music and sound a game can ship
 
 ### §PW735 How long a free set of takes will take

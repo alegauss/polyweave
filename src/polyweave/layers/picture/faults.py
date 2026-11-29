@@ -88,7 +88,17 @@ def _sized(picture: bytes) -> bytes:
 
 def _asked(url: str, model: str, picture: bytes) -> list[dict]:
     """The faults the model reads off one picture, each kind one it was asked about."""
-    body = json.dumps({"model": model, "prompt": ASKED, "stream": False,
+    said = _ask(url, model, ASKED, picture)
+    return [{"kind": one["kind"], "where": str(one.get("where") or ""),
+             "note": str(one.get("note") or "")}
+            for one in (said.get("faults") or []) if isinstance(one, dict)
+            and one.get("kind") in FAULTS]
+
+
+def _ask(url: str, model: str, prompt: str, picture: bytes) -> dict:
+    """What the local model answers about one picture, as the JSON object it was
+    asked for, or an empty one where it answered something else (§PW734)."""
+    body = json.dumps({"model": model, "prompt": prompt, "stream": False,
                        "format": "json", "options": {"num_ctx": CONTEXT},
                        "images": [base64.b64encode(_sized(picture)).decode()]}).encode()
     try:
@@ -109,10 +119,7 @@ def _asked(url: str, model: str, picture: bytes) -> list[dict]:
         said = json.loads(json.loads(answer.body)["response"])
     except (ValueError, KeyError, TypeError):
         said = {}
-    return [{"kind": one["kind"], "where": str(one.get("where") or ""),
-             "note": str(one.get("note") or "")}
-            for one in (said.get("faults") or []) if isinstance(one, dict)
-            and one.get("kind") in FAULTS]
+    return said if isinstance(said, dict) else {}
 
 
 @operation("picture.faults")
@@ -171,3 +178,103 @@ def faults(
     return {"model": model, "pictures": checked,
             "faulty": [one["picture"] for one in checked if one["faults"]],
             "unchecked": unchecked}
+
+
+#: What the model is asked of a frame, so a shot can be found by what it shows (§PW734).
+SHOWN = (
+    "Describe this video frame for someone searching footage. Answer JSON only, as "
+    '{"shows": "<one plain sentence: the main subject and what happens>", '
+    '"text": "<any words or numbers visible on screen, verbatim, or empty>"}.'
+)
+
+#: Changed whenever SHOWN is, so an answer cached for the old question is asked again.
+SHOWN_VERSION = 1
+
+
+def _frame_of(video, at: float) -> bytes:
+    """One frame of a video at a second, as PNG bytes, through ffmpeg's pipe."""
+    import shutil
+    import subprocess
+
+    found = shutil.which("ffmpeg")
+    if not found:
+        raise PolyweaveError(
+            "video.no-ffmpeg", "ffmpeg is not on PATH, and a video's frames are read "
+            "with it", "install ffmpeg and put it on PATH")
+    done = subprocess.run(
+        [found, "-v", "error", "-ss", f"{at:.3f}", "-i", str(video), "-frames:v", "1",
+         "-f", "image2pipe", "-vcodec", "png", "-"],
+        capture_output=True, check=False)
+    if done.returncode or not done.stdout:
+        raise PolyweaveError(
+            "picture.no-vision", f"no frame was read at {at:g}s of {video.name}",
+            "name seconds inside the video", given=str(at),
+            detail=done.stderr[:300].decode("utf-8", "replace"))
+    return done.stdout
+
+
+@operation("picture.shows")
+def shows(
+    pictures: Annotated[list, Param("pictures under the project")] = (),
+    *,
+    video: Annotated[str, Param("or a video under the project, read at seconds")] = "",
+    seconds: Annotated[list, Param("with video: the seconds of each frame")] = (),
+    root: Annotated[str, Param("the project the paths resolve against")] = ".",
+) -> dict:
+    """What each picture or video frame shows, in a sentence, read by a local model.
+
+    Asked of `[vision] model` on this machine, never a paid service, with any on-screen
+    text verbatim. Kept by the frame's sha256, model and question, so a frame is asked
+    once (§PW734). A model's reading, for finding a shot, never a verdict.
+    """
+    import hashlib
+
+    config = load(root)
+    here = config.root
+    url, model = _server(config)
+    if bool(pictures) == bool(video) or (video and not seconds):
+        raise PolyweaveError(
+            "fetch.missing-field",
+            "a reading takes pictures, or a video with the seconds to read it at",
+            "pass pictures, or video and seconds", given="video" if video else None)
+    if video:
+        source = here / video
+        if not source.is_file():
+            raise PolyweaveError("picture.no-vision", f"there is no video at {video}",
+                                 "name a video under the project", given=video)
+        asked = [({"video": provenance.relative(source, here), "at": float(at)},
+                  lambda at=at: _frame_of(source, float(at))) for at in seconds]
+    else:
+        asked = []
+        for one in pictures:
+            path = here / str(one)
+            if not path.is_file():
+                raise PolyweaveError(
+                    "picture.no-vision", f"there is no picture at {one}",
+                    "name pictures under the project", given=str(one))
+            asked.append(({"picture": provenance.relative(path, here)},
+                          lambda path=path: path.read_bytes()))
+    kept = config.path("paths.work") / "vision"
+    slug = "".join(c if c.isalnum() else "-" for c in model)
+    read, unread = [], []
+    for where, frame in asked:
+        try:
+            body = frame()
+            digest = hashlib.sha256(body).hexdigest()
+            held = kept / f"{digest}.{slug}.v{SHOWN_VERSION}.json"
+            if held.is_file():
+                said, cached = json.loads(held.read_text(encoding="utf-8")), True
+            else:
+                answer = _ask(url, model, SHOWN, body)
+                said = {"shows": str(answer.get("shows") or "").strip(),
+                        "text": str(answer.get("text") or "").strip()}
+                held.parent.mkdir(parents=True, exist_ok=True)
+                held.write_text(json.dumps(said), encoding="utf-8")
+                cached = False
+        except PolyweaveError as missed:
+            if read or unread:
+                unread.append({**where, "why": missed.message})
+                continue
+            raise
+        read.append({**where, "sha256": digest, **said, "cached": cached})
+    return {"model": model, "frames": read, "unread": unread}

@@ -4,8 +4,6 @@
 
 ## Block B — Seeing the result cheaply
 
-- 📋 **PW734** (deps: —) **No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet** — urdido cannot pin a shot to a named thing in a trailer without an agent reading frames by hand, and picture.describe would bill every frame. → §PW734
-
 ## Block C — The asset compiler
 
 ## Block D — Fetching from a paid service without surprise

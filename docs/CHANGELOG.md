@@ -37,6 +37,7 @@
 - ✅ **PW654** **no operation enlarges a corner of a capture, so a HUD icon a few pixels wide cannot be judged** — compose.sheet takes a tile's box, in pixels, shares or a capture's named region, enlarged pixel for pixel at the scale asked (design recorded in `docs/specs/engine.md`).
 - ✅ **PW707** **An exported video's measurements cannot be bound to its exact file in one report** — video.pauses holds each declared recording's longest still stretch to a budget, with cut and source times, a cursor policy and reviewed holds (design recorded in `docs/specs/video.md`).
 - ✅ **PW708** **Frame contact sheets cannot pair exact shot midpoints with overlapping narration and editorial labels** — video.sheet writes one still per declared beat at its exact time and a portable HTML sheet with its narration, captions, interval, tags and kind (design recorded in `docs/specs/video.md`).
+- ✅ **PW734** **No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet** — picture.shows has the local vision model say what a picture or video frame shows and its on-screen text, cached by sha256 (design recorded in `docs/specs/fetching.md`).
 
 ## Block C — The asset compiler
 

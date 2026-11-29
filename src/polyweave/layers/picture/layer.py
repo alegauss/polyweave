@@ -56,7 +56,8 @@ LAYER = Layer(
     #: stock.clip, a public video's excerpt under a reuse licence (§PW693, §PW695,
     #: §PW701).
     #: 16,856 with stock.commons, a Commons picture with its licence (§PW718).
-    tools=17_400,
+    #: 17,694 with picture.shows, a frame described by the local model (§PW734).
+    tools=18_300,
     census={
         "polyweave.layers.picture.picture:kept": (
             "internal", "a bought picture's accept on its bytes, inside picture.buy"),
