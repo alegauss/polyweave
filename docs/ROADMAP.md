@@ -4,12 +4,14 @@
 
 ## Block B — Seeing the result cheaply
 
+- 📋 **PW734** (deps: —) **No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet** — urdido cannot pin a shot to a named thing in a trailer without an agent reading frames by hand, and picture.describe would bill every frame. → §PW734
+
 ## Block C — The asset compiler
 
 ## Block D — Fetching from a paid service without surprise
 
 - 📋 **PW730** (deps: —) **picture.gate cannot pass art a person supplied without a declared outline, so the picture is passed as its own** — Gating owner art means an IoU of the picture with itself, a check that checks nothing and a ledger that says it did. → §PW730
-- 📋 **PW731** (deps: —) **purchase.quote prices mesh.buy at the plain model row even with texture asked, under what the buy is charged** — A quote taken before spending said 20 credits for a mesh the ledger then charged 30, which is how a ceiling is crossed by surprise. → §PW731
+- 📋 **PW731** (deps: —) **purchase.quote re-derives each price row, so a textured mesh, a training run or a cut variation is quoted low** — A quote taken before spending said 20 credits for a mesh the ledger then charged 30, which is how a ceiling is crossed by surprise. → §PW731
 - 📋 **PW732** (deps: —) **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — Meshy rigs a biped for 5 credits and animates it for 3 an action; without an operation that spend escapes the budget and the record. → §PW732
 
 ## Block E — One world with the engine
@@ -34,8 +36,7 @@
 
 ## Block O — A person sees and answers
 
-- 📋 **PW733** (deps: —) **A video cut cannot keep a timed price panel visible over gameplay** — Jogarei needs readable deal details over moving trailers without a second export to burn the text in. → §PW733
-- 📋 **PW734** (deps: —) **No operation says what a frame shows, so finding where a named thing appears in a clip is done by eye on a contact sheet** — urdido cannot pin a shot to a named thing in a trailer without an agent reading frames by hand, and picture.describe would bill every frame. → §PW734
+- 📋 **PW733** (deps: —) **video.cut cannot burn a timed overlay, an .ass track or a placed picture, over its clips** — Text over moving footage, a price, a title or a caption, needs a second ffmpeg pass outside the cut's record and its safe-area check. → §PW733
 
 ## Block P — Music and sound a game can ship
 

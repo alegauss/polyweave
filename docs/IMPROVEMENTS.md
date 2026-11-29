@@ -31,7 +31,13 @@ in the gate entry that the outline is the picture itself because a person suppli
 so the ledger says what was and was not checked. Workaround: the picture passed as its
 own outline, recorded in jogarei's commit d7d3e7c.
 
-### §PW731 A quote that ignores texture
+Guard: an agent could call `supplied` on a picture it bought and skip the silhouette,
+which is an agent passing its own look. So `supplied` is refused where the picture's
+lineage reaches a purchase (what `provenance.generated` already computes), `mesh.buy`'s
+`views` are gated the same way, and the gate entry says `outline: supplied`. Tests:
+owner art passes with that entry; a bought picture under `supplied` is refused.
+
+### §PW731 A quote that re-derives the price row
 
 Jogarei (D:\Git\japode\jogarei), 2026-11-25. The project's `[service.meshy] prices = {
 "meshy-7.1" = 20, "meshy-7.1:textured" = 30 }`.
@@ -45,9 +51,15 @@ with `"texture": true, "model": "meshy-7.1"` in the file answered `price: 20.0, 
 (balance 1765 to 1735, `expected_credits: 30.0` on the ledger), so the buy itself read
 the textured row and only the quote did not.
 
-Expected: `purchase.quote` prices the arguments as the call would, including `texture`
-(the `<model>:textured` row), so a quote taken before spending matches what the ledger
-then expects. A quote that underprices is how a ceiling gets crossed by surprise.
+The cause is wider than texture. `surface/quote.py` re-derives the row itself and passes
+only `rendering_speed` as the variant, so every operation that picks its row another way
+is quoted wrong: `mesh.buy` reads `<model>:textured`, `style.train` reads `<kind>:train`
+and has no `model` parameter at all, and `picture.vary` with a cut adds the `CUT` row.
+
+Expected: each paid operation registers how it prices its arguments, and the quote calls
+that rather than guessing, so the number before a spend is the one the ledger expects.
+Tests: a textured mesh, a training run and a variation with a cut, each quoted at what
+the call's own pricing returns.
 
 ### §PW732 Meshy's auto-rig and animation library as operations
 
@@ -68,10 +80,11 @@ Without an operation the rig would be bought by calling the API directly: outsid
 ledger, the budget and the balance reading either side, which is what polyweave is for.
 The project paused 3D before doing so (jogarei JO188), so no workaround exists.
 
-Expected: `mesh.rig` (from a ledgered mesh's task or a .glb, skeleton and type as
-parameters, the rigged .glb captured with provenance pointing at the mesh it rigs) and
-`mesh.animate` (library actions by id, the library listable for free), both priced and
-ledgered like `mesh.buy`.
+Expected: `mesh.rig` (a ledgered mesh's task or a .glb, skeleton and type as parameters,
+the rigged .glb recorded against the mesh it rigs) and `mesh.animate` (library actions
+by id, the library free to list), priced and ledgered like `mesh.buy`. Both go through
+`S.provider` so Tripo's rig can follow. The free local fit (`layers/motion/skeleton.py`)
+is named as `cheaper`. Tests: a 422 or a refunded failure leaves no charge.
 
 ## Block E — One world with the engine
 
@@ -117,15 +130,24 @@ verdict, and each gap it met is a filed line.
 
 ## Block O — A person sees and answers
 
-### §PW733 Time-bounded visual panels in video cuts
+### §PW733 A timed overlay burned in by video.cut
 
-For Jogarei TV's Steam deals pilot, video.cut can join footage and voice and attach
-selectable subtitles, but its clip schema has no timed graphic over a file clip.
-video.safe_area measures ASS overlays and does not render them. The local pilot uses an
-ASS track burned with FFmpeg after video.cut. Accept a project-owned ASS file or
-positioned graphic with an absolute interval, validate it before rendering, composite it
-in the same encode and record it as a visual input. A test should show a price block
-through its two specified intervals and the uncovered gameplay between them.
+Found in Jogarei TV's Steam deals pilot (2026-11): a price block had to stay readable
+over a moving trailer. `video.cut` joins footage and voice and muxes subtitles as a
+selectable `mov_text` track (`layers/store/video.py`), but has nothing that burns a
+graphic over a clip, so the pilot burned an ASS track with FFmpeg after the cut, outside
+its record. The same gap holds for any title, caption or lower third.
+
+Wanted: an overlay table in the `.cut.toml`, either a project-owned `.ass` file or a
+placed picture with an absolute interval, composited in the same encode and recorded as
+a visual input. The table is a format change, so it goes in `docs/specs/video.md`. An
+`.ass` overlay is held, before encoding, to the check `video.safe_area` already runs
+(`layers/store/safe.py`), and an interval preview (PW713) shifts the overlay with the
+rest. Subtitles stay muxed.
+
+Tests: a block shown through its two intervals with the uncovered footage between them,
+an overlay outside the safe box refused before ffmpeg runs, and a preview window that
+starts mid-overlay.
 
 ### §PW734 A local vision description of each frame
 
@@ -143,12 +165,13 @@ What exists in polyweave:
 - `picture.describe` is a paid Ideogram call that turns an approved picture into a
   `json_prompt`; it spends per frame and is meant for re-drawing, not for finding.
 
-What polyweave should do: an operation that asks the local vision model what each of a
-batch of frames shows, in one short sentence per frame, plus the on-screen text or HUD
-it sees. It should keep the answer on each frame's record keyed by the frame's sha256,
-so a frame is described once, and refuse a non-local server as `picture.faults` does.
-urdido would extract one key frame per shot and store the sentences in its footage
-index; a pin (`at = { find = "the big monster" }`) then picks the best-matching shot.
+Wanted: an operation that asks the local model what each frame of a batch shows, one
+sentence plus the on-screen text, taking pictures or a video with times. It shares
+`picture.faults`' client (`_server`, `_sized`, `_asked`) and its local-only refusal, and
+caches by sha256, model and prompt version under `.polyweave/`, since a frame urdido
+extracts has no record. urdido would extract one key frame per shot and store the
+sentences in its footage index; a pin (`at = { find = "the big monster" }`) then picks
+the best-matching shot.
 
 No workaround was written in urdido: the remainder of UR93 waits on this line.
 
@@ -160,10 +183,12 @@ Found trying VoiceStudio 0.5.8 (github.com/debpalash/VoiceStudio) in place of El
 for urdido narration and Jogarei's /tv/ (2026-11-24).
 
 **Today.** `voice.lines` and `sound.speak` resolve `[service]`, but every purchase is
-`S.buy(elevenlabs.SERVICE, ...)` with ElevenLabs' route, key header, mp3 format,
-delivery knobs and credit pricing (`layers/sound/sound_buy.py`). Jogarei worked round it
-with `site/scripts/tv-voice.mjs`, which shells out to the VoiceStudio CLI per line and
-keeps its own cache and manifest outside polyweave's ledger.
+`S.buy(elevenlabs.SERVICE, ...)` (`layers/sound/sound_buy.py`), where `mesh.buy`
+dispatches by `S.provider`. The fix is that dispatch, with a `speech` medium so
+`sound.buy` refuses a service that only speaks, and a service with no balance to read.
+Jogarei worked round it with `site/scripts/tv-voice.mjs`, which shells out to the
+VoiceStudio CLI per line and keeps its own cache and manifest outside polyweave's
+ledger.
 
 **VoiceStudio.** A local backend, address in `%APPDATA%\VoiceStudio\backend.json`
 (default `http://127.0.0.1:3900`, no key on loopback). `POST /generate` takes `text`,
@@ -174,7 +199,7 @@ OpenAI-compatible. Voices are local profile ids; the engine is chosen per reques
 1. A `voicestudio` service: profile id as voice, `engine`, `language` and `seed` in the request, WAV converted to what `[words] voiced` asks.
 2. Price zero and no balance, but the same ledger, records, `retake`, `adopt` and sitting as a bought take.
 3. The record keeps `engine`, `seed` and the model's licence.
-4. Licence is per engine: OmniVoice's weights are CC-BY-NC, VoxCPM2's Apache-2.0 (`voicestudio --json models list`, `license_info`). A non-commercial take is flagged, and refused where the project declares commercial use.
+4. Licence is per engine: OmniVoice's weights are CC-BY-NC, VoxCPM2's Apache-2.0 (`voicestudio --json models list`, `license_info`). A non-commercial take is recorded as such, and `[project] sells` with `game.release_check` (PW448) refuses it.
 5. VoxCPM2 took about 3.5 min per 10 s on an 8 GB GPU: a long per-line timeout, and a plan that states time, not price.
 
 **Trap.** `voices design --engine voxcpm2` renders its reference with OmniVoice; design
