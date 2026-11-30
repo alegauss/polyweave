@@ -54,28 +54,6 @@ verdict, and each gap it met is a filed line.
 
 ## Block P — Music and sound a game can ship
 
-### §PW735 How long a free set of takes will take
-
-Left from PW729 (2026-11-29). `voice.lines` on a free local service (`adapter =
-"voicestudio"`) now plans `price: 0.0` and `free: true`, which is true and says nothing
-a person deciding whether to start the set can use. VoiceStudio's cost is time on the
-GPU: VoxCPM2 took about 3.5 minutes per 10 seconds of speech on an 8 GB card, so a
-40-line narration is an afternoon, and the plan should say so before `spend=true` starts
-it.
-
-What exists: each take's response carries `X-Gen-Time` and `X-Audio-Duration`
-(VoiceStudio's `/generate`), and `services/voicestudio.py` already reads the response
-headers for `X-Seed`. The record keeps the engine as `engine.model`.
-
-Wanted: keep the generation time and the audio length on each free take's record, and
-let the plan estimate each line's time from the project's own earlier takes on the same
-engine (seconds of work per character, a percentile rather than a mean, since the first
-take after a model load is slow). With no earlier take on that engine, the plan says the
-time is unknown rather than guessing. The answer gains `seconds` per line and in total.
-
-Tests: a plan with two recorded takes on `voxcpm2` estimates a new line by their rate; a
-plan on an engine with no takes reports it unknown; a paid service's plan is unchanged.
-
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them

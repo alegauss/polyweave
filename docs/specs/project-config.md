@@ -404,6 +404,10 @@ Having no price row, it is never chosen by the model a call buys, so the call na
 `service`. The model is the engine (`omnivoice`, `voxcpm2`), the voice a saved profile id,
 and the record keeps the engine's licence as VoiceStudio's `/models` states it, so a
 non-commercial engine's take is refused by `game.release_check` where `[project] sells`.
+Its cost is time, so each take keeps `gen_seconds` and `audio_seconds`, and a
+`voice.lines` plan on it gives each line's `seconds` and the set's, at the median seconds
+per character of the project's earlier takes on that engine (`seconds_from` says how
+many); with none, `seconds` is null and `seconds_why` says so (§PW735).
 
 ```toml
 [service.voicestudio]

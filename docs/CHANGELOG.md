@@ -555,6 +555,7 @@
 - ✅ **PW703** **sound.speech returns the transcript without word times needed for spoken video callouts** — sound.speech ties each line word to its time as exact, a declared alias or uncertain, and lays uncertain ones aside as suggestions with no placed time (design recorded in `docs/specs/effects.md`).
 - ✅ **PW706** **Voice purchases cannot reject an opening whose first proof arrives too late** — A voice.lines script's [opening] refuses a late first proof or a preamble phrase before anything is priced, in a plan and a spend alike (design recorded in `docs/specs/world.md`).
 - ✅ **PW729** **voice.lines and sound.speak buy only from ElevenLabs, so a local voice service like VoiceStudio cannot be declared** — voice.lines and sound.speak voice lines free on VoiceStudio via [service] adapter, ledgered at zero with the engine's licence (design recorded in `docs/specs/project-config.md`).
+- ✅ **PW735** **voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take** — A free voice.lines plan gives each line's seconds and the set's, at the median pace of the engine's earlier takes, or says none exist (design recorded in `docs/specs/project-config.md`).
 
 ## Block Q — Words held to the world
 

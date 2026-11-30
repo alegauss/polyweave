@@ -32,8 +32,6 @@
 
 ## Block P — Music and sound a game can ship
 
-- 📋 **PW735** (deps: PW729 ✅) **voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take** — VoxCPM2 speaks ten seconds in three and a half minutes, so a set started blind can hold the GPU for an afternoon. → §PW735
-
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them

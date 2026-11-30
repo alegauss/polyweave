@@ -40,7 +40,7 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "M", title: "What a game needs beyond the look", open: 0 },
   { block: "N", title: "Pictures held to a canon", open: 0 },
   { block: "O", title: "A person sees and answers", open: 0 },
-  { block: "P", title: "Music and sound a game can ship", open: 1 },
+  { block: "P", title: "Music and sound a game can ship", open: 0 },
   { block: "Q", title: "Words held to the world", open: 0 },
   { block: "R", title: "Levels measured before a person plays them", open: 1 },
   { block: "S", title: "Playing the game, not only rendering it", open: 0 },
@@ -52,13 +52,6 @@ export const generatedBlocks: GeneratedBlock[] = [
 ];
 
 export const generatedTasks: GeneratedTask[] = [
-  {
-    id: "PW735",
-    block: "P",
-    symptom: "voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take",
-    why: "VoxCPM2 speaks ten seconds in three and a half minutes, so a set started blind can hold the GPU for an afternoon.",
-    deps: [],
-  },
   {
     id: "PW327",
     block: "R",

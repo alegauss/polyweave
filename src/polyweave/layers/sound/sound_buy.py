@@ -264,6 +264,46 @@ def _priced(adapter: S.Service, name: str, about: dict, model: str, text: str | 
                          None if text is None else len(text), bought=bought)
 
 
+def _pace(here: Path, name: str, model: str) -> tuple[float | None, int]:
+    """Seconds of work a character costs on a free service's engine, read off the
+    project's own takes on it, and how many takes said so (§PW735).
+
+    The median, not the mean: the first take after the engine loads is slow, and one
+    slow take would put an afternoon on a set that takes an hour.
+    """
+    import statistics
+
+    rates = []
+    for record in provenance._records(here):
+        engine = record.get("engine") or {}
+        took = (record.get("details") or {}).get("gen_seconds")
+        said = str(record.get("prompt") or "")
+        if (engine.get("name") == name and engine.get("model") == model and said
+                and isinstance(took, int | float) and took > 0):
+            rates.append(float(took) / len(said))
+    return (statistics.median(rates) if rates else None), len(rates)
+
+
+def _timed(plan: list[dict], answer: dict, adapter: S.Service, here: Path, name: str,
+           model: str) -> None:
+    """A free service's plan, with the seconds each line and the set will take where
+    earlier takes on the engine say, and why not where none does (§PW735)."""
+    if not adapter.free:
+        return
+    rate, takes = _pace(here, name, model)
+    if rate is None:
+        answer["seconds"] = None
+        answer["seconds_why"] = (f"no earlier take on {model} in this project to time "
+                                 "it by; the first set's takes will")
+        return
+    for one in plan:
+        one["seconds"] = round(rate * one["characters"], 1)
+    answer["voice"] = [{**shown, **({"seconds": one["seconds"]})}
+                       for shown, one in zip(answer["voice"], plan, strict=True)]
+    answer["seconds"] = round(sum(one["seconds"] for one in plan), 1)
+    answer["seconds_from"] = takes
+
+
 def _quoted(args: dict, config, *, spoken: bool) -> dict:
     """One call as `purchase.quote` prices it, through `_priced` as the call does
     (§PW731): a free local service at nothing, never refused as unpriced."""
@@ -824,6 +864,7 @@ def lines(
         # A service on this machine charges nothing and draws on no ceiling (§PW729).
         **({"free": True} if adapter.free else {}),
     }
+    _timed(plan, answer, adapter, here, name, model)
     if not spend or not plan:
         return answer
     voiced, stopped = [], []
@@ -1070,6 +1111,7 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
         **({"opening": opening} if opening else {}),
         **({"free": True} if adapter.free else {}),
     }
+    _timed(plan, answer, adapter, here, name, model)
     if not spend or not plan:
         return answer
     route = SPEAK.format(voice=urllib.parse.quote(voice, safe=""))

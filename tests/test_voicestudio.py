@@ -51,8 +51,11 @@ class Server:
         self.sent.append({"url": url, "headers": dict(headers or {}),
                           "timeout": timeout,
                           **{k.decode(): v.decode() for k, v in fields.items()}})
+        # A second of work a character, so the pace a plan reads is plain.
+        took = str(float(len(fields.get(b"text", b"").decode())))
         return client.Answer(200, self.wav, {"X-Audio-Id": f"take-{len(self.sent)}",
-                                             "X-Seed": "4242"})
+                                             "X-Seed": "4242", "X-Gen-Time": took,
+                                             "X-Audio-Duration": "1.0"})
 
 
 @pytest.fixture
@@ -104,6 +107,23 @@ def test_a_commercial_engine_is_recorded_as_one(tmp_path, server):
     sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
     engine = provenance.read(TAKE, tmp_path)["engine"]
     assert (engine["licence"], engine["commercial"]) == ("Apache-2.0", True)
+
+
+def test_a_free_plan_says_how_long_its_lines_take_from_earlier_takes(tmp_path, server):
+    """§PW735: a free set's cost is time on the GPU, read off the engine's own takes."""
+    first = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert first["seconds"] is None and "no earlier take" in first["seconds_why"]
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    record = provenance.read(TAKE, tmp_path)
+    assert (record["details"]["gen_seconds"], record["details"]["audio_seconds"]) == (
+        21.0, 1.0)
+    (tmp_path / "script.json").write_text(SCRIPT.replace(
+        '"text": "Busca, sem um plugin."}]',
+        '"text": "Busca, sem um plugin."}, '
+        '{"key": "next", "locale": "pt_BR", "text": "Outra linha."}]'), "utf-8")
+    plan = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert [(one["key"], one["seconds"]) for one in plan["voice"]] == [("next", 12.0)]
+    assert (plan["seconds"], plan["seconds_from"]) == (12.0, 1)
 
 
 def test_a_current_take_is_not_voiced_again(tmp_path, server):

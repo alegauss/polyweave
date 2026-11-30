@@ -16,6 +16,7 @@ What the domain asks is `text`, `voice` (the profile id), `model` (the engine),
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import uuid
@@ -121,6 +122,12 @@ def deliver(order: S.Order, sent: dict, finished: dict) -> S.Delivery:
     seed = str(headers.get("X-Seed", "")).strip()
     if seed.lstrip("-").isdigit():
         details["seed"] = int(seed)
+    # The time the take cost on the GPU and how long it speaks, so a later plan can
+    # say how long a set will take (§PW735).
+    for header, kept in (("X-Gen-Time", "gen_seconds"),
+                         ("X-Audio-Duration", "audio_seconds")):
+        with contextlib.suppress(ValueError):
+            details[kept] = round(float(str(headers.get(header, "")).strip()), 3)
     dropped = str(headers.get("X-OmniVoice-Dropped-Chunks", "")).strip()
     if dropped.isdigit() and int(dropped):
         # Some of the words produced no audio, which the speech check then names.

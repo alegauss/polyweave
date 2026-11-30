@@ -177,6 +177,8 @@ def test_a_lines_file_is_spoken_and_a_current_take_is_not_bought_again(
     plan = sound_buy.lines(script="demo/script.json", root=str(tmp_path))
     assert [(one["key"], one["locale"]) for one in plan["voice"]] == [
         ("chapter-1", "en"), ("chapter-1", "pt_BR")]
+    # A paid service's plan is priced, never timed (§PW735).
+    assert "seconds" not in plan
     assert project.sent == []
     done = sound_buy.lines(script="demo/script.json", locale="en", spend=True,
                            root=str(tmp_path))
