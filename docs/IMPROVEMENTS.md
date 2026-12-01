@@ -4,6 +4,29 @@
 
 ## Block B — Seeing the result cheaply
 
+### §PW736 Where a frame's text is
+
+Found in urdido (UR108, 2026-12-01) while building a check that a vertical cut's crop
+does not run through a shot's on-screen text. On Jogarei's vertical Radar de Ofertas the
+square crop of Blood Knot's menu cut its text in half, and only the owner's eye caught
+it.
+
+urdido already asks `picture.shows(video=, seconds=)` (PW734) for each shot's key frame
+and keeps `text`, the words on screen verbatim. That says what the text is but not
+where: no operation returns a box for a block of text in a picture, so nothing can
+compare a crop with it. Without a box, urdido can only say "this shot has text", which
+flags every title and HUD.
+
+What polyweave should do: answer, for each picture or video frame, the blocks of
+on-screen text with a box each, `{"text", "box": [x0, y0, x1, y1]}` as fractions of the
+frame, from the same local `[vision]` model (a second question with its own version) or
+from a local OCR, cached by the frame's sha256 like `picture.shows`. A frame with no
+text answers an empty list and costs no second question where `picture.shows` already
+said `text` is empty. Spends nothing.
+
+urdido then holds each vertical shot's crop against the boxes at `--plan` and names the
+`box` that keeps the text whole.
+
 ## Block C — The asset compiler
 
 ## Block D — Fetching from a paid service without surprise

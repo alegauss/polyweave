@@ -4,6 +4,8 @@
 
 ## Block B — Seeing the result cheaply
 
+- 📋 **PW736** (deps: —) **No operation says where on a frame its on-screen text is, so a crop cannot be held against it** — A vertical cut cropped Blood Knot's menu through its text, and urdido cannot check a crop with words but no box. → §PW736
+
 ## Block C — The asset compiler
 
 ## Block D — Fetching from a paid service without surprise
