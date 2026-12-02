@@ -1091,6 +1091,17 @@ server could not read past the first is in `unread` with why. It is a model's re
 for finding footage, never a verdict, and spends nothing. Pictures and a video together,
 or a video with no seconds, is `fetch.missing-field`.
 
+### Where a frame's text is (§PW736)
+
+With `boxes=true` each frame also answers `blocks`, its blocks of on-screen text as
+`{"text", "box": [x0, y0, x1, y1]}` in fractions of the frame, so a crop can be held
+against them (urdido's vertical cut that sliced a menu's words in half). It is a second
+question to the same model, naming the picture's size as sent, whose `bbox_2d` pixels
+are divided by that size; a box answered already in fractions is kept as it is, and one
+that is not four numbers or encloses nothing is dropped. It is kept apart from the first
+answer, under its own version, by the same sha256. A frame whose `text` is empty answers
+`[]` and asks nothing more. Without `boxes` a frame answers as before, with no `blocks`.
+
 ## A delivery setting a model ignores (§PW717)
 
 `sound.speak` and `voice.lines` send `stability`, `similarity`, `style` and `speed` as

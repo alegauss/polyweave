@@ -1618,6 +1618,8 @@ export interface PictureShowsArgs {
   video?: string
   /** with video: the seconds of each frame; default [] */
   seconds?: unknown[]
+  /** also each text block's box; default false */
+  boxes?: boolean
   /** the project the paths resolve against; default "." */
   root?: string
 }

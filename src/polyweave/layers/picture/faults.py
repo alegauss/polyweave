@@ -190,6 +190,57 @@ SHOWN = (
 #: Changed whenever SHOWN is, so an answer cached for the old question is asked again.
 SHOWN_VERSION = 1
 
+#: What the model is asked of a frame with text, so a crop can be held against it
+#: (§PW736). The size is the picture's as sent, which is what its pixels count in.
+PLACED = (
+    "This picture is {w} by {h} pixels. List every block of on-screen text: a title, "
+    "a menu, a label, a HUD number. Answer JSON only, as "
+    '{{"blocks": [{{"text": "<the words, verbatim>", "bbox_2d": [x0, y0, x1, y1]}}]}}, '
+    "the box in pixels around the whole block, with an empty list where there is none."
+)
+
+#: Changed whenever PLACED is, apart from SHOWN_VERSION: the two are kept apart.
+PLACED_VERSION = 1
+
+
+def _placed(answer: dict, width: int, height: int) -> list[dict]:
+    """The text blocks a model answered, each box as fractions of the frame.
+
+    Pixels of the picture as sent are divided by its size; a box whose four numbers are
+    all at most 1 was already answered as fractions. A box that is not four numbers, or
+    that encloses nothing once held to the frame, is dropped rather than guessed at.
+    """
+    placed = []
+    for one in answer.get("blocks") or []:
+        if not isinstance(one, dict):
+            continue
+        box = one.get("bbox_2d", one.get("box"))
+        try:
+            x0, y0, x1, y1 = (float(v) for v in box)
+        except (TypeError, ValueError):
+            continue
+        if max(x0, y0, x1, y1) > 1:
+            x0, x1, y0, y1 = x0 / width, x1 / width, y0 / height, y1 / height
+        x0, x1 = sorted(min(max(v, 0.0), 1.0) for v in (x0, x1))
+        y0, y1 = sorted(min(max(v, 0.0), 1.0) for v in (y0, y1))
+        if x1 <= x0 or y1 <= y0:
+            continue
+        placed.append({"text": str(one.get("text") or "").strip(),
+                       "box": [round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)]})
+    return placed
+
+
+def _blocks(url: str, model: str, body: bytes) -> list[dict]:
+    """Where a frame's text is, asked of the local model at the size it is sent at."""
+    import io
+
+    from PIL import Image
+
+    with Image.open(io.BytesIO(_sized(body))) as sent:
+        width, height = sent.size
+    answer = _ask(url, model, PLACED.format(w=width, h=height), body)
+    return _placed(answer, width, height)
+
 
 def _frame_of(video, at: float) -> bytes:
     """One frame of a video at a second, as PNG bytes, through ffmpeg's pipe."""
@@ -219,13 +270,17 @@ def shows(
     *,
     video: Annotated[str, Param("or a video under the project, read at seconds")] = "",
     seconds: Annotated[list, Param("with video: the seconds of each frame")] = (),
+    boxes: Annotated[bool, Param("also each text block's box")] = False,
     root: Annotated[str, Param("the project the paths resolve against")] = ".",
 ) -> dict:
     """What each picture or video frame shows, in a sentence, read by a local model.
 
     Asked of `[vision] model` on this machine, never a paid service, with any on-screen
     text verbatim. Kept by the frame's sha256, model and question, so a frame is asked
-    once (§PW734). A model's reading, for finding a shot, never a verdict.
+    once (§PW734). With `boxes`, each frame also has `blocks`, its text blocks as
+    `{text, box: [x0, y0, x1, y1]}` in fractions of the frame, so a crop can be held
+    against them; a frame with no text answers [] without a second question. A model's
+    reading, for finding a shot, never a verdict.
     """
     import hashlib
 
@@ -271,6 +326,17 @@ def shows(
                 held.parent.mkdir(parents=True, exist_ok=True)
                 held.write_text(json.dumps(said), encoding="utf-8")
                 cached = False
+            if boxes:
+                said = {**said, "blocks": []}
+                placed = kept / f"{digest}.{slug}.boxes.v{PLACED_VERSION}.json"
+                if not said["text"]:
+                    pass
+                elif placed.is_file():
+                    said["blocks"] = json.loads(placed.read_text(encoding="utf-8"))
+                else:
+                    said["blocks"] = _blocks(url, model, body)
+                    placed.write_text(json.dumps(said["blocks"]), encoding="utf-8")
+                    cached = False
         except PolyweaveError as missed:
             if read or unread:
                 unread.append({**where, "why": missed.message})

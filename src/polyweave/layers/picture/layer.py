@@ -57,6 +57,7 @@ LAYER = Layer(
     #: §PW701).
     #: 16,856 with stock.commons, a Commons picture with its licence (§PW718).
     #: 17,694 with picture.shows, a frame described by the local model (§PW734).
+    #: picture.shows' boxes, where a frame's text is, fits under it (§PW736).
     tools=18_300,
     census={
         "polyweave.layers.picture.picture:kept": (
