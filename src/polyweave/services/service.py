@@ -130,6 +130,9 @@ class Service:
     answers: str = "mp3"
     #: The delivery settings it applies; None for every one the domain names.
     applies: tuple[str, ...] | None = None
+    #: What one take may be directed by beside its delivery, such as VoiceStudio's
+    #: `seed` and `instruct` (§PW737); a take naming any other is refused.
+    directs: tuple[str, ...] = ()
     #: Reached with no key where its base is this machine.
     keyless: bool = False
 

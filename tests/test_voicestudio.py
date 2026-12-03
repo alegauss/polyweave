@@ -153,6 +153,75 @@ def test_speed_is_sent_since_the_server_applies_it(tmp_path, server):
     assert server.sent[0]["speed"] == "0.9"
 
 
+DIRECTED = SCRIPT.replace(
+    '"model"', '"seed": 7, "model"').replace(
+    '"text": "Busca, sem um plugin."}]',
+    '"text": "Busca, sem um plugin."}, {"key": "ask", "locale": "pt_BR", '
+    '"text": "Busca o quê?", "seed": 9, "instruct": "rise at the end, a question"}]')
+
+
+def test_a_seed_and_an_instruction_are_sent_and_kept(tmp_path, server):
+    """§PW737: a take's seed and instruction reach /generate and its record, the line's
+    own over the file's."""
+    (tmp_path / "script.json").write_text(DIRECTED, "utf-8")
+    plan = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert [one.get("take") for one in plan["voice"]] == [
+        {"seed": 7}, {"seed": 9, "instruct": "rise at the end, a question"}]
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    first, second = server.sent
+    assert (first["seed"], "instruct" not in first) == ("7", True)
+    assert (second["seed"], second["instruct"]) == ("9", "rise at the end, a question")
+    record = provenance.read("narration/pt_BR/ask.wav", tmp_path)
+    assert record["details"]["take"] == {
+        "seed": 9, "instruct": "rise at the end, a question"}
+    again = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert [one["key"] for one in again["current"]] == ["intro", "ask"]
+
+
+def test_a_changed_seed_or_instruction_is_voiced_again(tmp_path, server):
+    (tmp_path / "script.json").write_text(DIRECTED, "utf-8")
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    (tmp_path / "script.json").write_text(
+        DIRECTED.replace('"seed": 7', '"seed": 8').replace(
+            "rise at the end", "rise sharply at the end"), "utf-8")
+    plan = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert [one["key"] for one in plan["voice"]] == ["intro", "ask"]
+    assert plan["current"] == []
+
+
+def test_a_take_with_no_direction_stays_current_beside_the_new_fields(
+    tmp_path, server
+):
+    """A take bought before §PW737 kept no `take`, and still says its line."""
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert "take" not in provenance.read(TAKE, tmp_path)["details"]
+    again = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert [one["key"] for one in again["current"]] == ["intro"]
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("seed", '"7"'), ("seed", "-1"), ("seed", "true"), ("instruct", '"  "'),
+    ("instruct", "3")])
+def test_a_bad_seed_or_instruction_is_refused(tmp_path, server, field, value):
+    (tmp_path / "script.json").write_text(
+        SCRIPT.replace('"model"', f'"{field}": {value}, "model"'), "utf-8")
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert refused.value.code == "sound.bad-script"
+    assert field in refused.value.message
+
+
+def test_a_direction_the_service_does_not_take_is_refused_before_anything(tmp_path):
+    (tmp_path / "polyweave.toml").write_text(
+        '[service.eleven]\nbase = "https://api.elevenlabs.io"\n', encoding="utf-8")
+    (tmp_path / "script.json").write_text(
+        SCRIPT.replace('"model": "omnivoice", ', '"instruct": "softly", '), "utf-8")
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert refused.value.code == "sound.setting-ignored"
+    assert "instruct" in refused.value.message and refused.value.allowed == []
+
+
 def test_an_effect_is_not_bought_from_a_service_that_only_speaks(tmp_path, server):
     with pytest.raises(PolyweaveError) as refused:
         sound_buy.buy(prompt="rain", out="sfx/rain.wav", root=str(tmp_path))

@@ -341,6 +341,26 @@ def _ignored_by(adapter: S.Service, delivery: dict) -> None:
             given=ignored[0], allowed=list(adapter.applies))
 
 
+#: What a lines file may direct one take by, beside its delivery (§PW737): `seed` reads
+#: an unchanged line the same way on every run, and `instruct` says how to say it.
+DIRECTED = ("seed", "instruct")
+
+
+def _undirected(adapter: S.Service, named) -> None:
+    """Refuse a take's direction the adapter does not send, before anything is made, so
+    a take is never recorded under a seed or an instruction it never got (§PW737)."""
+    unsent = [one for one in DIRECTED if one in named and one not in adapter.directs]
+    if unsent:
+        raise PolyweaveError(
+            "sound.setting-ignored",
+            f"{adapter.name} takes no {' or '.join(unsent)}: a take would be recorded "
+            "under a direction it never got",
+            f"drop {', '.join(unsent)}, or speak it on a service that takes "
+            f"{'it' if len(unsent) == 1 else 'them'} (VoiceStudio does); nothing was "
+            "made",
+            given=unsent[0], allowed=list(adapter.directs))
+
+
 def _bought(
     report, route: str, request: dict, *, words: str, cue, out, model: str,
     service, root, details: dict, inputs: list | None = None,
@@ -360,6 +380,8 @@ def _bought(
     spoken = bool(details.get("spoken"))
     adapter = _adapter(about, spoken)
     _ignored_by(adapter, details.get("delivery") or {})
+    directed = details.get("take") or {}
+    _undirected(adapter, directed)
     base, key = _reached(name, about, adapter)
     priced = _priced(adapter, name, about, model, words,
                      "spoken line" if spoken else "sound")
@@ -401,7 +423,8 @@ def _bought(
                "text": words, "voice": details.get("voice"), "model": model,
                "language": language_of(locale) if (locale := (
                    details.get("line") or {}).get("locale")) else None,
-               "speed": (details.get("delivery") or {}).get("speed")},
+               "speed": (details.get("delivery") or {}).get("speed"),
+               "seed": directed.get("seed"), "instruct": directed.get("instruct")},
         kept={
             "out": target.relative_to(here).as_posix(),
             "prompt": words,
@@ -760,6 +783,10 @@ def lines(
     `key`, `locale` and `text`. A narration outside a game needs no table and no world.
     Its `[opening]` (`proof`, `word`, `max_seconds`, `wpm` by locale, `preamble`)
     refuses a script whose first proof is heard too late, plan or spend (§PW706).
+    On a service that takes them (VoiceStudio), the file or a line may name `seed`, a
+    whole number that reads an unchanged line the same way, and `instruct`, how to say
+    it; a line's own wins. Each is sent, kept in the take's record as `take`, and a
+    changed one makes the take not current (§PW737).
 
     A take sound.speak bought with a line's words, voice and model is `adoptable`
     (§PW691): listed apart, still priced in the plan, since it may differ where the
@@ -954,6 +981,10 @@ def _script(path: Path) -> dict:
         if not (isinstance(one, dict) and all(
                 str(one.get(k) or "").strip() for k in ("key", "locale", "text"))):
             raise bad(f"has a line with no key, locale or text: {one!r}")
+    for one in [said, *listed]:
+        wrong = _misdirected(one)
+        if wrong:
+            raise bad(wrong)
     opening = said.get("opening")
     if opening is not None:
         if not isinstance(opening, dict) or not str(opening.get("proof") or "").strip():
@@ -973,6 +1004,31 @@ def _script(path: Path) -> dict:
         if not isinstance(opening.get("preamble", []), list):
             raise bad("has an [opening] preamble that is not a list of phrases")
     return {**said, "lines": listed}
+
+
+def _misdirected(one: dict) -> str | None:
+    """What is wrong with a file's or a line's `seed` and `instruct`, or None
+    (§PW737)."""
+    where = f"line {one['key']!r}" if "key" in one and "text" in one else "the file"
+    seed = one.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)
+                             or seed < 0):
+        return f"has seed = {seed!r} on {where}, not a whole number from 0"
+    instruct = one.get("instruct")
+    if instruct is not None and not (isinstance(instruct, str) and instruct.strip()):
+        return f"has instruct = {instruct!r} on {where}, not words saying how to say it"
+    return None
+
+
+def _directed(said: dict, one: dict) -> dict:
+    """The direction one take is made under: the line's `seed` and `instruct`, else the
+    file's (§PW737)."""
+    picked = {}
+    for k in DIRECTED:
+        value = one[k] if one.get(k) is not None else said.get(k)
+        if value is not None:
+            picked[k] = value.strip() if isinstance(value, str) else value
+    return picked
 
 
 def _spoken_words(text: str) -> list[str]:
@@ -1073,6 +1129,8 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
     adapter = _adapter(about, True)
     # Before any line is planned, as a model's ignored setting is (§PW729).
     _ignored_by(adapter, delivery)
+    _undirected(adapter, {k for one in [said, *said["lines"]] for k in DIRECTED
+                          if one.get(k) is not None})
     plan, current, adoptable = [], [], []
     script_at = provenance.relative(where, here)
     for one in said["lines"]:
@@ -1083,13 +1141,14 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
             locale=one["locale"], key=re.sub(r"[^\w.-]+", "_", str(one["key"])))
         at = {"key": str(one["key"]), "locale": str(one["locale"]), "out": land}
         line = {"key": at["key"], "locale": at["locale"], "sha256": said_digest(text)}
+        take = _directed(said, one)
         again = at["key"] in retake and (here / land).is_file()
         if not again and _still(here / land, line, None, model, here,
-                                said_by=(voice, delivery)):
+                                said_by=(voice, delivery, take)):
             current.append(at)
             continue
         taken = None if again else _adoptable(here / land, text, None, model, here,
-                                              said_by=(voice, delivery))
+                                              said_by=(voice, delivery, take))
         if taken and adopt:
             _adopted(taken, {**line, "script": script_at},
                      [provenance.source("words", where, root=here)], here)
@@ -1099,7 +1158,8 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
             adoptable.append({**at, **_offered(model)})
         price = _priced(adapter, name, about, model, text, "spoken line")["price"]
         plan.append({**at, "text": text, "characters": len(text), "price": price,
-                     "line": line, **({"retake": True} if again else {})})
+                     "line": line, **({"take": take} if take else {}),
+                     **({"retake": True} if again else {})})
     left = purchase.remaining(str(here), service=name)
     answer = {
         "voice": [{k: v for k, v in one.items() if k != "line"} for one in plan],
@@ -1129,6 +1189,7 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
                 cue=None, out=one["out"], model=model, service=name, root=here,
                 details={"voice": voice, "delivery": delivery, "spoken": True,
                          "line": {**one["line"], "script": script_at},
+                         **({"take": one["take"]} if one.get("take") else {}),
                          **_retook(moved, reason, here)},
                 inputs=[provenance.source("words", where, root=here)],
             )
@@ -1223,9 +1284,11 @@ def _retook(moved: list[tuple[Path, Path]], reason: str | None, here: Path) -> d
 
 
 def _take(where: Path, voice: str | None, model: str, here: Path,
-          said_by: tuple[str, dict] | None) -> dict | None:
+          said_by: tuple[str, dict, dict] | None) -> dict | None:
     """The record of a bought take at a path, in this voice on this model and still the
-    file it describes, or None."""
+    file it describes, or None. A lines file's `said_by` is its voice id, its delivery
+    and the take's direction, so a changed seed or instruction is not current
+    (§PW737)."""
     if not where.is_file():
         return None
     try:
@@ -1237,8 +1300,9 @@ def _take(where: Path, voice: str | None, model: str, here: Path,
         return None
     details = record.get("details") or {}
     spoken_by = (
-        (details.get("voice"), _heeded(model, details.get("delivery"))) == (
-            said_by[0], _heeded(model, said_by[1]))
+        (details.get("voice"), _heeded(model, details.get("delivery")),
+         details.get("take") or {}) == (
+            said_by[0], _heeded(model, said_by[1]), said_by[2])
         if said_by is not None
         else (details.get("entity") or {}).get("sha256") == voice
     )
@@ -1254,7 +1318,7 @@ def _take(where: Path, voice: str | None, model: str, here: Path,
 
 
 def _still(where: Path, line: dict, voice: str | None, model: str, here: Path,
-           *, said_by: tuple[str, dict] | None = None) -> bool:
+           *, said_by: tuple[str, dict, dict] | None = None) -> bool:
     """Whether a take already says this line, in this voice, on this model: the world's
     voice by its digest, or, for a lines file, `said_by`'s voice id and delivery."""
     record = _take(where, voice, model, here, said_by)
@@ -1263,7 +1327,7 @@ def _still(where: Path, line: dict, voice: str | None, model: str, here: Path,
 
 
 def _adoptable(where: Path, text: str, voice: str | None, model: str, here: Path,
-               *, said_by: tuple[str, dict] | None = None) -> dict | None:
+               *, said_by: tuple[str, dict, dict] | None = None) -> dict | None:
     """The record of a take sound.speak bought with this line's words, voice and model,
     which voice.lines can take over rather than buy again (§PW691), or None.
 

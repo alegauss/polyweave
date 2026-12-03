@@ -11,7 +11,8 @@ each take's record keeps it, so a sold game's release check refuses a non-commer
 take as it refuses one from a free tier (§PW448).
 
 What the domain asks is `text`, `voice` (the profile id), `model` (the engine),
-`language` and `speed` where it sets one.
+`language` and `speed` where it sets one, and a take's `seed` and `instruct` where its
+line names them (§PW737).
 """
 
 from __future__ import annotations
@@ -90,6 +91,10 @@ def submit(order: S.Order) -> dict:
         "engine": asked["model"],
         "language": asked.get("language"),
         "speed": asked.get("speed"),
+        # A fixed seed reads an unchanged line the same way twice, and an instruction
+        # tells VoxCPM2 how to say it, a question rising (§PW737).
+        "seed": asked.get("seed"),
+        "instruct": asked.get("instruct"),
     })
     try:
         answer = client.send(url, method="POST", data=body, timeout=TIMEOUT,
@@ -152,5 +157,6 @@ def deliver(order: S.Order, sent: dict, finished: dict) -> S.Delivery:
 SERVICE = S.Service(
     name="voicestudio", media=("speech",), hosts=("voicestudio",),
     submit=submit, deliver=deliver,
-    free=True, answers="wav", applies=("speed",), keyless=True,
+    free=True, answers="wav", applies=("speed",), directs=("seed", "instruct"),
+    keyless=True,
 )

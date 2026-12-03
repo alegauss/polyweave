@@ -8,8 +8,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-- 📋 **PW737** (deps: —) **A VoiceStudio take cannot be given a seed or a delivery instruction, so a retake is random and a question reads flat** — Jogarei TV reads every line with a fixed seed and an --instruct, and keeps its own voice loop until voice.lines can pass both. → §PW737
-
 ## Block E — One world with the engine
 
 ## Block F — Motion

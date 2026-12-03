@@ -407,7 +407,12 @@ non-commercial engine's take is refused by `game.release_check` where `[project]
 Its cost is time, so each take keeps `gen_seconds` and `audio_seconds`, and a
 `voice.lines` plan on it gives each line's `seconds` and the set's, at the median seconds
 per character of the project's earlier takes on that engine (`seconds_from` says how
-many); with none, `seconds` is null and `seconds_why` says so (§PW735).
+many); with none, `seconds` is null and `seconds_why` says so (§PW735). A `voice.lines`
+lines file on it may name `seed` (a whole number from 0) and `instruct` (how to say the
+line, such as a question rising), for the whole file or one line, the line's own
+winning. Both are sent to `/generate`, kept in the take's record as `details.take`, and
+counted in what makes a take current, so a changed seed or instruction voices the line
+again; a service that takes neither refuses them with `sound.setting-ignored` (§PW737).
 
 ```toml
 [service.voicestudio]

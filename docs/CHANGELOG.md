@@ -111,6 +111,7 @@
 - ✅ **PW730** **picture.gate cannot pass art a person supplied without a declared outline, so the picture is passed as its own** — picture.gate supplied=true gates a person's own art on all but the outline, says outline: supplied, and refuses a picture polyweave made (design recorded in `docs/specs/fetching.md`).
 - ✅ **PW731** **purchase.quote re-derives each price row, so a textured mesh, a training run or a cut variation is quoted low** — purchase.quote prices through each operation's registered pricer: a textured mesh, a training run, a variation and its cut, a free local line (design recorded in `docs/specs/fetching.md`).
 - ✅ **PW732** **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — mesh.rig and mesh.animate rig a mesh and buy library actions on Meshy through the ceiling, recorded against the mesh; the library lists free (design recorded in `docs/specs/fetching.md`).
+- ✅ **PW737** **A VoiceStudio take cannot be given a seed or a delivery instruction, so a retake is random and a question reads flat** — A voice.lines file or line names seed and instruct; VoiceStudio gets both, the take keeps them, and a changed one voices it again (design recorded in `docs/specs/project-config.md`).
 
 ## Block E — One world with the engine
 

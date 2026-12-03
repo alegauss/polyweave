@@ -8,33 +8,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-### §PW737 VoiceStudio seed and instruction
-
-Found while moving Jogarei TV's voices onto `urdido prepare` (Jogarei JO388), which buys
-narration through `voice.lines`. The VoiceStudio service (`services/voicestudio.py`,
-`submit`) posts only `text`, `profile_id`, `engine`, `language` and `speed` to
-`/generate`.
-
-Jogarei's own voice loop (`site/scripts/tv-voice.mjs`) calls the VoiceStudio CLI with
-two more things it cannot work without:
-
-- `--seed`: each host's profile reads with a fixed seed (`roteiro.voice.seed`), so an
-  unchanged line reads the same on every run; a take VoxCPM2 cut short inside its last
-  word is read again with the next seed, and the clip records the seed that passed.
-  Without it a retake is a lottery and a kept take cannot be reproduced.
-- `--instruct`: a line holding a question is told how to rise
-  (`roteiro.voice.question`), and a line can carry a delivery direction ("hold the
-  breath, then shout ..."). VoxCPM2 reads these as an instruction beside the profile's
-  reference transcript. Without it questions read flat.
-
-The record is half there already: `submit` reads `X-Seed` back into the take's details,
-so the seed VoiceStudio chose is kept but never asked for.
-
-What polyweave should do: let a voice line name `seed` and `instruct` (and the script's
-per-line direction map onto `instruct` for this service), send them as form fields to
-`/generate`, record both in the take's provenance, and count them in what makes a take
-current, so a changed seed or instruction buys again and an unchanged one does not.
-
 ## Block E — One world with the engine
 
 ## Block F — Motion
