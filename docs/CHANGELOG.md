@@ -558,6 +558,7 @@
 - ✅ **PW706** **Voice purchases cannot reject an opening whose first proof arrives too late** — A voice.lines script's [opening] refuses a late first proof or a preamble phrase before anything is priced, in a plan and a spend alike (design recorded in `docs/specs/world.md`).
 - ✅ **PW729** **voice.lines and sound.speak buy only from ElevenLabs, so a local voice service like VoiceStudio cannot be declared** — voice.lines and sound.speak voice lines free on VoiceStudio via [service] adapter, ledgered at zero with the engine's licence (design recorded in `docs/specs/project-config.md`).
 - ✅ **PW735** **voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take** — A free voice.lines plan gives each line's seconds and the set's, at the median pace of the engine's earlier takes, or says none exist (design recorded in `docs/specs/project-config.md`).
+- ✅ **PW738** **voice.lines crashes with KeyError '.mp3' when a VoiceStudio take answered as WAV is written to an mp3 target** — A VoiceStudio take answered as WAV is written to the mp3 its out names; a suffix polyweave cannot write is refused as sound.unknown-format.
 
 ## Block Q — Words held to the world
 

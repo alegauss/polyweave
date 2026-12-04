@@ -10,6 +10,41 @@
 
 ## Block E — One world with the engine
 
+### §PW740 Headless engine runs start with no window
+
+Seen on 2026-12-04 from the jogarei session: another Claude Code session was running
+`python -m pytest -q` in this checkout, and the owner saw Godot icons appearing and
+vanishing in the Windows taskbar for the whole run. The process tree at that moment:
+
+```
+python -m pytest -q
+  Godot_v4.7.1-stable_win64_console.exe --headless --path <pytest tmp>\test_a_broken_audio_runtime_fa0\game
+      --quit-after 10000000 --script res://addons/polyweave/audio/proof.gd
+    Godot_v4.7.1-stable_win64.exe  (same arguments)
+```
+
+So a run that is headless, and never draws, still puts something on the desktop. PW296
+made a *capture's* window start minimised and unfocused; this is the other path, an
+engine run with `--headless` (proofs, scripts, imports), and the suite runs many of
+them.
+
+Where: `run_engine` in `src/polyweave/layers/engine/engine.py` starts the engine with
+`subprocess.Popen(command, ...)` and no `creationflags`. When the parent has no console
+(pytest under an agent's bash, a worker), Windows gives the `_console.exe` wrapper a
+fresh console window, and the wrapper then starts the GUI build, which gets its own
+taskbar entry. `kernel/jobs/process.py` already passes `subprocess.CREATE_NO_WINDOW` for
+its jobs; the engine path does not.
+
+What polyweave should do: when a run is headless on Windows, start the engine with
+`creationflags=CREATE_NO_WINDOW` (and a `STARTUPINFO` with `SW_HIDE` if the GUI child
+still shows), so nothing reaches the taskbar. Check that output still comes back through
+the pipe, since the console wrapper is what relays it. A capture that needs a real
+window keeps PW296's minimised behaviour. A test that runs one headless proof and
+asserts no new top-level window appeared (or at least that the flag is passed) keeps it
+from coming back.
+
+Workaround: none; the owner just put up with the flashing.
+
 ## Block F — Motion
 
 ## Block G — Geometry as a declaration
@@ -54,28 +89,25 @@ verdict, and each gap it met is a filed line.
 
 ## Block P — Music and sound a game can ship
 
-### §PW738 A WAV take written as mp3
+### §PW739 VoiceStudio started when it is not running
 
-Found in Jogarei (JO388), 2026-12-04, reading one TV program through urdido on
-VoiceStudio:
+Found in Jogarei (JO388), 2026-12-04. VoiceStudio's headless backend, started through
+its CLI (`voicestudio.exe voices list`), closes itself after a quiet spell; the next
+`urdido prepare ... --service voicestudio --execute` is refused with
+`fetch.service-error` "VoiceStudio could not be reached at
+http://127.0.0.1:3900/generate". The remedy says to start VoiceStudio by hand.
 
-    urdido prepare .cache/tv/urdido/necrosphere-x-redo/video.toml --language pt \
-      --service voicestudio --root D:/Git/japode/jogarei --authorize-take intro ... --execute
+Jogarei's own reader (site/scripts/tv-voice.mjs, `ensureBackend`) and now its urdido
+test driver (site/scripts/tv-urdido.mjs) both work round it the same way: probe
+`/v1/models`; if it does not answer, run the CLI once (any command starts the backend
+headless) and wait up to five minutes for it to answer.
+`%APPDATA%\VoiceStudio\backend.json` holds the stage (`starting`, `ready`) and the
+address while it runs.
 
-`voice.lines` buys the first take, VoiceStudio answers WAV (`answers="wav"`), and the
-take urdido asks for is `narration/pt/intro.mp3`. `Order.shaped` calls
-`_transcoded(body, target)`, which indexes `_SHAPED[".mp3"]`, and `_SHAPED` holds only
-`.wav`, `.ogg`, `.flac` and `.opus`. The run dies with `KeyError: '.mp3'` and a
-traceback, not a refusal. The two other ffmpeg calls in `sound_buy.py` (the trim near
-line 467 and the join near line 1395) each add `{".mp3": ["-f", "mp3"], **_SHAPED}`
-locally, so they work; this one does not.
-
-Expected: a WAV answer is transcoded to the MP3 the cue names, as for any other suffix.
-Do: put `.mp3` (`-f mp3 -c:a libmp3lame`) in `_SHAPED` itself and drop the two local
-copies; a suffix ffmpeg cannot write should be a refusal naming it, not a KeyError. A
-test buys a VoiceStudio take into an `.mp3` target through the fake service.
-
-No workaround in Jogarei: the test read waits for this fix.
+Do: the voicestudio adapter, for a base on this machine, starts the backend through the
+installed CLI (or the path `VOICESTUDIO_CLI` names) when it does not answer, waits for
+`backend.json` to read `ready`, and only refuses when it does not come up, with how long
+it waited. A plan reports whether the backend is up. Then both Jogarei workarounds go.
 
 ## Block Q — Words held to the world
 

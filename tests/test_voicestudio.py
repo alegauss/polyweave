@@ -244,3 +244,20 @@ def test_a_server_off_this_machine_needs_its_key(tmp_path, server):
         sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
     assert refused.value.code == "fetch.service-unconfigured"
     assert server.sent == []
+
+
+def test_a_wav_answer_is_written_as_the_mp3_the_take_names(tmp_path, server):
+    """PW738: VoiceStudio answers WAV; an urdido take is an mp3, transcoded, not a KeyError."""
+    (tmp_path / "script.json").write_text(SCRIPT.replace("{key}.wav", "{key}.mp3"), encoding="utf-8")
+    done = sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert [one["out"] for one in done["voiced"]] == ["narration/pt_BR/intro.mp3"]
+    body = (tmp_path / "narration/pt_BR/intro.mp3").read_bytes()
+    assert body[:3] == b"ID3" or body[0] == 0xFF
+
+
+def test_a_take_in_a_format_polyweave_cannot_write_is_refused(tmp_path):
+    from pathlib import Path
+
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy._transcoded(b"RIFF", Path("take.aiff"))
+    assert refused.value.code == "sound.unknown-format"

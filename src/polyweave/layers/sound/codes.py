@@ -107,6 +107,12 @@ CODES: dict[str, Code] = {
         when="a min_duration longer than the generator ever draws",
         doors=("widen the bounds", "pin env_sustain and env_decay"),
     ),
+    "sound.unknown-format": Code(
+        means="a take or cue is named with an audio suffix polyweave has no ffmpeg "
+        "shape for, so the service's answer cannot be written as it",
+        when="a VoiceStudio take answered as WAV whose out names .aiff (§PW738)",
+        doors=("name the take .mp3, .wav, .ogg, .flac or .opus",),
+    ),
     "sound.no-encoder": Code(
         means="the effect's cue is declared in a format that needs ffmpeg, and there "
         "is none",

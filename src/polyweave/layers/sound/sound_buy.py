@@ -464,10 +464,9 @@ def _trim(played: bytes, target: Path, bounds: dict) -> tuple[bytes, dict | None
     end = last + tail if tail and duration - last > tail else duration
     if start <= 0 and end >= duration:
         return played, None
-    shaped = {".mp3": ["-f", "mp3"], **_SHAPED}
     done = subprocess.run(
         [shutil.which("ffmpeg"), "-v", "error", "-i", "pipe:0", "-ss", f"{start:.3f}",
-         "-to", f"{end:.3f}", *shaped[target.suffix.lower()], "pipe:1"],
+         "-to", f"{end:.3f}", *_SHAPED[target.suffix.lower()], "pipe:1"],
         input=played, capture_output=True, check=False,
     )
     if done.returncode or not done.stdout:
@@ -1392,10 +1391,9 @@ def _drafted(text: str, *, cue, out, entity, root) -> dict:
                 "there is no ffmpeg on PATH to transcode it",
                 "put ffmpeg on PATH, or draft to a .wav",
             )
-        shaped = {".mp3": ["-f", "mp3"], **_SHAPED}
         done = subprocess.run(
             [shutil.which("ffmpeg"), "-v", "error", "-i", "pipe:0",
-             *shaped[target.suffix.lower()], "pipe:1"],
+             *_SHAPED[target.suffix.lower()], "pipe:1"],
             input=body, capture_output=True, check=False,
         )
         body = sound.sized(done.stdout)
@@ -1492,13 +1490,22 @@ def _target(config, cue: str | None, out: str | None) -> Path:
 
 
 #: How ffmpeg writes each format a cue may declare.
-_SHAPED = {".wav": ["-f", "wav", "-c:a", "pcm_s16le"],
+# PW738: every format a take or a cue may be written as; .mp3 sat in two local copies only,
+# so a WAV answer (VoiceStudio) written to an mp3 target raised a KeyError.
+_SHAPED = {".mp3": ["-f", "mp3"], ".wav": ["-f", "wav", "-c:a", "pcm_s16le"],
            ".ogg": ["-f", "ogg", "-c:a", "libvorbis", "-q:a", "6"],
            ".flac": ["-f", "flac"], ".opus": ["-f", "opus", "-c:a", "libopus"]}
 
 
 def _transcoded(body: bytes, target: Path) -> bytes:
     """The service's audio in the format the cue declares, through ffmpeg's pipes."""
+    if target.suffix.lower() not in _SHAPED:
+        raise PolyweaveError(
+            "sound.unknown-format",
+            f"{target.name}: polyweave writes no {target.suffix or 'suffix-less'} audio",
+            f"name the take with one of {', '.join(sorted(_SHAPED))}",
+            given=target.suffix.lower(), allowed=sorted(_SHAPED),
+        )
     done = subprocess.run(
         [shutil.which("ffmpeg"), "-v", "error", "-i", "pipe:0",
          *_SHAPED[target.suffix.lower()], "pipe:1"],

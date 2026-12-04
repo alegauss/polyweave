@@ -10,6 +10,8 @@
 
 ## Block E — One world with the engine
 
+- 📋 **PW740** (deps: —) **a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop** — The owner sees windows come and go for the whole suite, and a run under an agent takes over the desk it should leave alone. → §PW740
+
 ## Block F — Motion
 
 ## Block G — Geometry as a declaration
@@ -32,7 +34,7 @@
 
 ## Block P — Music and sound a game can ship
 
-- 📋 **PW738** (deps: —) **voice.lines crashes with KeyError '.mp3' when a VoiceStudio take answered as WAV is written to an mp3 target** — Every urdido narration on VoiceStudio asks for mp3 takes, so no local voice can be bought at all. → §PW738
+- 📋 **PW739** (deps: —) **voice.lines refuses every VoiceStudio take once its headless backend closed itself; the remedy is to start it by hand** — A local voice run of an hour fails at its first take whenever the backend idled out, and each project writes its own starter. → §PW739
 
 ## Block Q — Words held to the world
 
