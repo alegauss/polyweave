@@ -54,6 +54,29 @@ verdict, and each gap it met is a filed line.
 
 ## Block P — Music and sound a game can ship
 
+### §PW738 A WAV take written as mp3
+
+Found in Jogarei (JO388), 2026-12-04, reading one TV program through urdido on
+VoiceStudio:
+
+    urdido prepare .cache/tv/urdido/necrosphere-x-redo/video.toml --language pt \
+      --service voicestudio --root D:/Git/japode/jogarei --authorize-take intro ... --execute
+
+`voice.lines` buys the first take, VoiceStudio answers WAV (`answers="wav"`), and the
+take urdido asks for is `narration/pt/intro.mp3`. `Order.shaped` calls
+`_transcoded(body, target)`, which indexes `_SHAPED[".mp3"]`, and `_SHAPED` holds only
+`.wav`, `.ogg`, `.flac` and `.opus`. The run dies with `KeyError: '.mp3'` and a
+traceback, not a refusal. The two other ffmpeg calls in `sound_buy.py` (the trim near
+line 467 and the join near line 1395) each add `{".mp3": ["-f", "mp3"], **_SHAPED}`
+locally, so they work; this one does not.
+
+Expected: a WAV answer is transcoded to the MP3 the cue names, as for any other suffix.
+Do: put `.mp3` (`-f mp3 -c:a libmp3lame`) in `_SHAPED` itself and drop the two local
+copies; a suffix ffmpeg cannot write should be a refusal naming it, not a KeyError. A
+test buys a VoiceStudio take into an `.mp3` target through the fake service.
+
+No workaround in Jogarei: the test read waits for this fix.
+
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them

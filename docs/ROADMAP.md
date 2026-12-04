@@ -32,6 +32,8 @@
 
 ## Block P — Music and sound a game can ship
 
+- 📋 **PW738** (deps: —) **voice.lines crashes with KeyError '.mp3' when a VoiceStudio take answered as WAV is written to an mp3 target** — Every urdido narration on VoiceStudio asks for mp3 takes, so no local voice can be bought at all. → §PW738
+
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them
