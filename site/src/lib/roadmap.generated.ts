@@ -28,8 +28,8 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "A", title: "What a tool call costs the turn", open: 0 },
   { block: "B", title: "Seeing the result cheaply", open: 0 },
   { block: "C", title: "The asset compiler", open: 0 },
-  { block: "D", title: "Fetching from a paid service without surprise", open: 0 },
-  { block: "E", title: "One world with the engine", open: 0 },
+  { block: "D", title: "Fetching from a paid service without surprise", open: 1 },
+  { block: "E", title: "One world with the engine", open: 1 },
   { block: "F", title: "Motion", open: 0 },
   { block: "G", title: "Geometry as a declaration", open: 0 },
   { block: "H", title: "Proof on a real game", open: 0 },
@@ -40,7 +40,7 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "M", title: "What a game needs beyond the look", open: 0 },
   { block: "N", title: "Pictures held to a canon", open: 0 },
   { block: "O", title: "A person sees and answers", open: 0 },
-  { block: "P", title: "Music and sound a game can ship", open: 0 },
+  { block: "P", title: "Music and sound a game can ship", open: 1 },
   { block: "Q", title: "Words held to the world", open: 0 },
   { block: "R", title: "Levels measured before a person plays them", open: 1 },
   { block: "S", title: "Playing the game, not only rendering it", open: 0 },
@@ -53,10 +53,31 @@ export const generatedBlocks: GeneratedBlock[] = [
 
 export const generatedTasks: GeneratedTask[] = [
   {
+    id: "PW741",
+    block: "D",
+    symptom: "video.library and video.claims keep a narrated cut's catalogue and claims, which urdido owns, and nothing calls them",
+    why: "Two products keep the same catalogue and claims, so each fix lands in one and the other drifts; video.cut and its check and review stay.",
+    deps: [],
+  },
+  {
+    id: "PW740",
+    block: "E",
+    symptom: "a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop",
+    why: "Each headless run through _launch or game.open can open a console window, so a suite run under an agent takes over the desk it should leave alone.",
+    deps: [],
+  },
+  {
+    id: "PW739",
+    block: "P",
+    symptom: "voice.lines refuses every VoiceStudio take once its headless backend closed itself; the remedy is to start it by hand",
+    why: "A local voice run of an hour fails at its first take whenever the backend idled out, and each project writes its own starter.",
+    deps: [],
+  },
+  {
     id: "PW327",
     block: "R",
     symptom: "A playtest's trace of spawns, kills and hits cannot be measured or laid against the wave it played",
-    why: "level.trace reads traces already; Spinhold RK313 writes them from real play, then the declared curve and a spec over both follow.",
+    why: "level.trace and measure.pressure each measure one side; laying them on one axis and a spec over both waits on Spinhold RK313's traces of real play.",
     deps: [],
   },
 ];

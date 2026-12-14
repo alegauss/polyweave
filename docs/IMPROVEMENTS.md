@@ -8,31 +8,33 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-### §PW741 Cut composition leaves for urdido
+### §PW741 Narrated-cut catalogue and claims leave for urdido
 
 Where it showed up: urdido (UR34), the video framework extracted from marketing's
 `video-maker/`. On 2026-12-14 the owner settled the boundary: urdido owns an authored
-cut (declaration, timeline, cuts, cards, mix, checks over a cut, review, claims,
-publishing); polyweave owns the media primitives (stock, capture, voice and word times,
-HTML to still, measuring a finished file, frames and contact sheets, provenance,
-budgets).
+narrated cut (declaration, timeline, cards, mix, review, claims, publishing); polyweave
+owns the media primitives (stock, capture, voice and word times, HTML to still,
+measuring a finished file, frames, provenance, budgets).
 
-PW712 to PW716 were filed from marketing before urdido existed, each naming a
-`videomaker` module as a temporary adapter, and shipped whole: `video.check`
-(layers/store/video.py), `video.cut`'s interval review and progress, `video.library`
-(layers/store/library.py) and `video.claims` (layers/store/claims.py). urdido has its
-own of each (`preflight.py`, `preview.py`, `library.py`, `claims.py`), and no project
-calls polyweave's: a search of jogarei and marketing finds none.
+PW714 and PW716 were filed from marketing before urdido existed and shipped
+`video.library` (layers/store/library.py) and `video.claims` (layers/store/claims.py).
+urdido keeps its own (`library.py`, `claims.py`), and no project calls polyweave's: a
+search of urdido, marketing, games, Spinhold and Cottony finds none.
 
-What polyweave should do: mark those four operations deprecated in `describe`, naming
-urdido as where a cut is composed, and drop them after one release. Keep, and say so in
-the deprecation note, the primitives urdido calls: `stock.fetch`, the voice and
-word-time operations, and the finished-file measures. Where one of the four holds a
-primitive urdido lacks (a measure `video.check` runs that urdido does not), move it into
-a primitive operation first rather than lose it, and file the urdido side as a UR line.
+Not part of this: `video.cut` is PW429's teaser cut from captured runs, which Spinhold
+RK223 still plans to use, and `video.check` (PW712), its interval review (PW713) and
+progress (PW715) are that cut's own preflight and review over `*.cut.toml`. urdido reads
+`video.toml`, so they duplicate nothing there; they stay.
 
-Done when `describe` lists no operation that composes a cut, and urdido names each
-polyweave primitive its checks use.
+What polyweave should do: mark `video.library` and `video.claims` deprecated in
+`describe`, naming urdido as where a narrated cut keeps its catalogue and claims, and
+drop them after one release. Their seams go with them: a cut's `[video] library` key
+(refused with the same note once dropped) and `store.description`'s citing of claims.
+Where either holds something a primitive needs (a sha256 or licence read urdido lacks),
+move it into a primitive first and file the urdido side as a UR line.
+
+Done when `describe` lists neither, `video.cut` still builds a teaser without them, and
+urdido names each polyweave primitive its checks use.
 
 ## Block E — One world with the engine
 
@@ -49,27 +51,22 @@ python -m pytest -q
     Godot_v4.7.1-stable_win64.exe  (same arguments)
 ```
 
-So a run that is headless, and never draws, still puts something on the desktop. PW296
-made a *capture's* window start minimised and unfocused; this is the other path, an
-engine run with `--headless` (proofs, scripts, imports), and the suite runs many of
-them.
+PW296 made a *capture's* window start minimised; this is the other path, an engine run
+with `--headless`, and the suite runs many of them.
 
-Where: `run_engine` in `src/polyweave/layers/engine/engine.py` starts the engine with
-`subprocess.Popen(command, ...)` and no `creationflags`. When the parent has no console
-(pytest under an agent's bash, a worker), Windows gives the `_console.exe` wrapper a
-fresh console window, and the wrapper then starts the GUI build, which gets its own
-taskbar entry. `kernel/jobs/process.py` already passes `subprocess.CREATE_NO_WINDOW` for
-its jobs; the engine path does not.
+Where: `engine._launch` in `src/polyweave/layers/engine/engine.py` starts nearly every
+engine run (`run`, every `--import`, pack, frame cost, testing, integrity, export smoke)
+with `subprocess.Popen` and no `creationflags`. With no parent console, Windows gives
+the `_console.exe` wrapper a fresh console window. `kernel/jobs/process.py` already
+passes `CREATE_NO_WINDOW`; `game.open`'s headless start in `driving.py` has its own
+`Popen` and does not.
 
-What polyweave should do: when a run is headless on Windows, start the engine with
-`creationflags=CREATE_NO_WINDOW` (and a `STARTUPINFO` with `SW_HIDE` if the GUI child
-still shows), so nothing reaches the taskbar. Check that output still comes back through
-the pipe, since the console wrapper is what relays it. A capture that needs a real
-window keeps PW296's minimised behaviour. A test that runs one headless proof and
-asserts no new top-level window appeared (or at least that the flag is passed) keeps it
-from coming back.
-
-Workaround: none; the owner just put up with the flashing.
+What polyweave should do: at that seam, not per caller, a Windows command holding
+`--headless` starts with `creationflags=CREATE_NO_WINDOW` (a `STARTUPINFO` with
+`SW_HIDE` if the GUI child still shows); `game.open` headless adds the flag beside its
+process group. Output must still come back through the pipe. A capture that needs a
+window keeps PW296's behaviour. Tests: the flag reaches `_launch` and `game.open` for a
+headless command, and not for a windowed capture.
 
 ## Block F — Motion
 
@@ -119,21 +116,27 @@ verdict, and each gap it met is a filed line.
 
 Found in Jogarei (JO388), 2026-12-04. VoiceStudio's headless backend, started through
 its CLI (`voicestudio.exe voices list`), closes itself after a quiet spell; the next
-`urdido prepare ... --service voicestudio --execute` is refused with
-`fetch.service-error` "VoiceStudio could not be reached at
+`urdido prepare ... --service voicestudio --execute`, which calls `voice.lines`, is
+refused with `fetch.service-error` "VoiceStudio could not be reached at
 http://127.0.0.1:3900/generate". The remedy says to start VoiceStudio by hand.
 
-Jogarei's own reader (site/scripts/tv-voice.mjs, `ensureBackend`) and now its urdido
-test driver (site/scripts/tv-urdido.mjs) both work round it the same way: probe
-`/v1/models`; if it does not answer, run the CLI once (any command starts the backend
-headless) and wait up to five minutes for it to answer.
-`%APPDATA%\VoiceStudio\backend.json` holds the stage (`starting`, `ready`) and the
-address while it runs.
+Jogarei's reader (site/scripts/tv-voice.mjs, `ensureBackend`) and its urdido test driver
+(site/scripts/tv-urdido.mjs) both work round it: probe `/v1/models`; if it does not
+answer, run the CLI once (any command starts the backend headless) and wait up to five
+minutes. `%APPDATA%\VoiceStudio\backend.json` holds the stage (`starting`, `ready`) and
+the address while it runs.
 
-Do: the voicestudio adapter, for a base on this machine, starts the backend through the
-installed CLI (or the path `VOICESTUDIO_CLI` names) when it does not answer, waits for
-`backend.json` to read `ready`, and only refuses when it does not come up, with how long
-it waited. A plan reports whether the backend is up. Then both Jogarei workarounds go.
+Do: an optional start hook on the adapter, called by the service seam before `submit`
+when the base is loopback and does not answer. VoiceStudio's starts the CLI, found as
+`engine.find` finds Godot (`[paths] voicestudio`, then `$VOICESTUDIO_CLI`, then PATH),
+detached and with no window (§PW740), waits for `backend.json` to read `ready`, and
+refuses only when it does not come up, saying how long it waited and naming the address
+`backend.json` gives where it differs from `base`. Only an executing buy starts it: a
+plan starts nothing and reports whether the backend is up.
+
+Tests: an unreached base starts the CLI once and the take goes through; no CLI found
+keeps today's refusal with the lookup named; a plan never starts it; a remote base is
+never started. Then both Jogarei workarounds go.
 
 ## Block Q — Words held to the world
 
@@ -144,29 +147,25 @@ it waited. A plan reports whether the backend is up. Then both Jogarei workaroun
 Found in starship while planning its Block V (RK176, RK177): the owner finds the waves
 unbalanced and wants balance measured, not felt.
 
-PW205 measures what a wave declares: Spinhold's `dev/level_probe.gd` reads each
-`phase_<n>.waves.toml` through `WaveFile`, so formations, rails, `follow` and `sway`
-arrive as spawns, and reports the phase's threat, peak and median alive and longest gap
-through `level.probe`, held as a curve by `game/waves/phases.levels.toml`. It cannot
-measure what happened when a person played the phase, and it answers totals, not
-seconds.
+Two of the three parts it asked for have shipped. `level.trace`
+(layers/engine/playtest.py) reads one trace or many, one event per line, and gives each
+event per second and how many were alive, averaged over runs. `measure.pressure` (PW330,
+layers/engine/pressure.py) gives a wave timeline's threat per second, entering and alive
+in the two bounding cases (every enemy killed on landing; nothing killed until the wave
+ends). PW205's `level.probe` and `level.curve` hold a phase's totals.
 
-What starship still needs from polyweave:
+What is still missing:
 
-- **A trace contract.** The game writes one event per line, each stamped with phase,
-  wave and second: `spawn` (kind, weight), `kill` (kind, time alive), `hit` and
-  `life_lost`. polyweave reads one trace or many and gives, per second, damage taken,
-  kills and enemies alive, averaged across runs.
-- **The declared curve beside it.** The same pressure per second, entering and alive in
-  the two bounding cases (every enemy killed on landing; nothing killed until the time
-  limit), laid under the trace so where players struggle is read against what the wave
-  asked.
+- **The two on one axis.** A phase's trace and its declared pressure, second by second
+  in one answer, so where players struggle is read against what the wave asked; the
+  trace names its phase and wave, so the pairing is by those, not by file order.
 - **A spec over both.** Bounds such as "alive pressure never above N" and "each phase's
   peak above the one before", checked by `accept.check` and failing with the rule
   named. A person sets the bounds; the feel stays a verdict.
 
-Until it lands, starship keeps the per-second pass in `dev/pressure.gd`, named against
-this line.
+It waits on Spinhold RK313, which writes the traces from real play; without them the
+overlay has nothing measured to show. Until it lands, Spinhold keeps the per-second pass
+in `dev/pressure.gd`, named against this line.
 
 ## Block S — Playing the game, not only rendering it
 

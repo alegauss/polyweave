@@ -8,11 +8,11 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-- 📋 **PW741** (deps: —) **video.check, video.cut's review, video.library and video.claims compose a cut, which urdido owns, and nothing calls them** — Two products keep the same preflight, catalogue and claims, so each fix lands in one and the other drifts. → §PW741
+- 📋 **PW741** (deps: —) **video.library and video.claims keep a narrated cut's catalogue and claims, which urdido owns, and nothing calls them** — Two products keep the same catalogue and claims, so each fix lands in one and the other drifts; video.cut and its check and review stay. → §PW741
 
 ## Block E — One world with the engine
 
-- 📋 **PW740** (deps: —) **a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop** — The owner sees windows come and go for the whole suite, and a run under an agent takes over the desk it should leave alone. → §PW740
+- 📋 **PW740** (deps: —) **a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop** — Each headless run through _launch or game.open can open a console window, so a suite run under an agent takes over the desk it should leave alone. → §PW740
 
 ## Block F — Motion
 
@@ -42,7 +42,7 @@
 
 ## Block R — Levels measured before a person plays them
 
-- 📋 **PW327** (deps: PW205 ✅, Spinhold RK313) **A playtest's trace of spawns, kills and hits cannot be measured or laid against the wave it played** — level.trace reads traces already; Spinhold RK313 writes them from real play, then the declared curve and a spec over both follow. → §PW327
+- 📋 **PW327** (deps: PW205 ✅, Spinhold RK313) **A playtest's trace of spawns, kills and hits cannot be measured or laid against the wave it played** — level.trace and measure.pressure each measure one side; laying them on one axis and a spec over both waits on Spinhold RK313's traces of real play. → §PW327
 
 ## Block S — Playing the game, not only rendering it
 
