@@ -8,6 +8,8 @@
 
 ## Block D — Fetching from a paid service without surprise
 
+- 📋 **PW741** (deps: —) **video.check, video.cut's review, video.library and video.claims compose a cut, which urdido owns, and nothing calls them** — Two products keep the same preflight, catalogue and claims, so each fix lands in one and the other drifts. → §PW741
+
 ## Block E — One world with the engine
 
 - 📋 **PW740** (deps: —) **a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop** — The owner sees windows come and go for the whole suite, and a run under an agent takes over the desk it should leave alone. → §PW740

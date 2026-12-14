@@ -8,6 +8,32 @@
 
 ## Block D — Fetching from a paid service without surprise
 
+### §PW741 Cut composition leaves for urdido
+
+Where it showed up: urdido (UR34), the video framework extracted from marketing's
+`video-maker/`. On 2026-12-14 the owner settled the boundary: urdido owns an authored
+cut (declaration, timeline, cuts, cards, mix, checks over a cut, review, claims,
+publishing); polyweave owns the media primitives (stock, capture, voice and word times,
+HTML to still, measuring a finished file, frames and contact sheets, provenance,
+budgets).
+
+PW712 to PW716 were filed from marketing before urdido existed, each naming a
+`videomaker` module as a temporary adapter, and shipped whole: `video.check`
+(layers/store/video.py), `video.cut`'s interval review and progress, `video.library`
+(layers/store/library.py) and `video.claims` (layers/store/claims.py). urdido has its
+own of each (`preflight.py`, `preview.py`, `library.py`, `claims.py`), and no project
+calls polyweave's: a search of jogarei and marketing finds none.
+
+What polyweave should do: mark those four operations deprecated in `describe`, naming
+urdido as where a cut is composed, and drop them after one release. Keep, and say so in
+the deprecation note, the primitives urdido calls: `stock.fetch`, the voice and
+word-time operations, and the finished-file measures. Where one of the four holds a
+primitive urdido lacks (a measure `video.check` runs that urdido does not), move it into
+a primitive operation first rather than lose it, and file the urdido side as a UR line.
+
+Done when `describe` lists no operation that composes a cut, and urdido names each
+polyweave primitive its checks use.
+
 ## Block E — One world with the engine
 
 ### §PW740 Headless engine runs start with no window
