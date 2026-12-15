@@ -2648,8 +2648,6 @@ export interface StockFindArgs {
   filters?: Record<string, unknown>
   /** how many hits, 3 to 80; from 3 to 80; default 20 */
   count?: number
-  /** a *.library.toml whose decisions mark each hit */
-  library?: string
   /** the project the search is kept in; default "." */
   root?: string
 }
@@ -2680,7 +2678,7 @@ export interface StoreDescriptionArgs {
   summary?: string
   /** each {at, title}, the first at 0 seconds */
   chapters?: unknown[]
-  /** sources kept whole, as video.claims' citations */
+  /** source URLs the video cites, each kept whole */
   cited?: unknown[]
   /** the platform's character limit; from 1 to …; default 5000 */
   limit?: number
@@ -2994,18 +2992,6 @@ export interface VideoCheckArgs {
   root?: string
 }
 
-/** Read a narration's claims against their evidence, anchors and reviews (§PW716). */
-export interface VideoClaimsArgs {
-  /** the *.claims.toml, as a path under the project */
-  path: string
-  /** the *.cut.toml that speaks them, to anchor each */
-  cut?: string
-  /** where a Markdown review page is written, if anywhere */
-  out?: string
-  /** the project the paths resolve against; default "." */
-  root?: string
-}
-
 /** Cut captured runs together, score and encode them as one MP4, and measure it. */
 export interface VideoCutArgs {
   /** the *.cut.toml, as a path under the project */
@@ -3028,16 +3014,6 @@ export interface VideoLabelsArgs {
   labels: unknown[]
   /** each stretch {id, start, end, source, entities} it is shown over */
   footage?: unknown[]
-}
-
-/** Read a library of fetched media and the ranges people accepted or rejected, or add a file to it as an unreviewed candidate (§PW714). */
-export interface VideoLibraryArgs {
-  /** the *.library.toml, as a path under the project */
-  path: string
-  /** a fetched file to add as an unreviewed candidate */
-  add?: string
-  /** the project the paths resolve against; default "." */
-  root?: string
 }
 
 /** One report on an exported video, bound to its exact bytes (§PW707). */
@@ -3491,10 +3467,8 @@ export interface Operations {
   "vfx.preview": VfxPreviewArgs
   "video.buy": VideoBuyArgs
   "video.check": VideoCheckArgs
-  "video.claims": VideoClaimsArgs
   "video.cut": VideoCutArgs
   "video.labels": VideoLabelsArgs
-  "video.library": VideoLibraryArgs
   "video.measure": VideoMeasureArgs
   "video.pauses": VideoPausesArgs
   "video.safe_area": VideoSafeAreaArgs
@@ -3748,10 +3722,8 @@ export const OPERATIONS = [
   "vfx.preview",
   "video.buy",
   "video.check",
-  "video.claims",
   "video.cut",
   "video.labels",
-  "video.library",
   "video.measure",
   "video.pauses",
   "video.safe_area",

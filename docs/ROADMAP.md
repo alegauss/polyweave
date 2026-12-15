@@ -8,8 +8,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-- 📋 **PW741** (deps: —) **video.library and video.claims keep a narrated cut's catalogue and claims, which urdido owns, and nothing calls them** — Two products keep the same catalogue and claims, so each fix lands in one and the other drifts; video.cut and its check and review stay. → §PW741
-
 ## Block E — One world with the engine
 
 ## Block F — Motion

@@ -599,101 +599,30 @@ def test_a_review_is_named_by_the_clip_it_shows(tmp_path):
     assert refused.value.code == "video.bad-cut"
 
 
-# -- fetched media held to the ranges a person accepted (§PW714) ----------------------
+# -- a catalogue of fetched media is urdido's now (§PW741) -----------------------------
 
 
-def _library(here: Path, body: str) -> Path:
-    """A library for short.mp4 with `body` appended as its ranges."""
-    from polyweave.layers.store import library
-
-    library.library("media.library.toml", add="short.mp4", root=str(here))
-    where = here / "media.library.toml"
-    text = where.read_text(encoding="utf-8").replace(
-        'rights = "unreviewed"', 'rights = "cleared"\nrights_by = "Ana"')
-    where.write_text(text + body, encoding="utf-8")
-    return where
-
-
-_ACCEPTED = ('\n[[source.range]]\nstart = 0.0\nend = 2.0\nverdict = "accepted"\n'
-             'reason = "the test card, sharp"\nby = "Ana"\non = 2026-11-23\n')
-_REJECTED = ('\n[[source.range]]\nstart = 2.0\nend = 3.0\nverdict = "rejected"\n'
-             'reason = "a red frame, nothing in it"\nby = "Ana"\non = 2026-11-23\n')
-
-
-@needs_ffmpeg
-def test_a_file_is_added_unreviewed_and_added_again_answers_its_decisions(tmp_path):
-    from polyweave.layers.store import library
-
+def test_a_cut_naming_a_library_is_refused_with_where_the_catalogue_went(tmp_path):
     here = _project(tmp_path)
-    _short(here / "short.mp4")
-    said = library.library("media.library.toml", add="short.mp4", root=str(here))
-    assert said["added"]["rights"] == "unreviewed"
-    assert said["sources"][0]["usable"] is False
-    _library(here, _ACCEPTED + _REJECTED)
-    again = library.library("media.library.toml", add="short.mp4", root=str(here))
-    assert "added" not in again
-    assert again["held"]["rejected"][0]["reason"] == "a red frame, nothing in it"
-    assert again["held"]["usable"] is True
-    assert (here / "media.library.toml").read_text(encoding="utf-8").count(
-        "[[source]]") == 1
-
-
-@needs_ffmpeg
-def test_a_range_nobody_decided_is_refused(tmp_path):
-    from polyweave.layers.store import library
-
-    here = _project(tmp_path)
-    _short(here / "short.mp4")
-    _library(here, '\n[[source.range]]\nstart = 0.0\nend = 1.0\nverdict = "accepted"\n')
-    with pytest.raises(PolyweaveError) as raised:
-        library.library("media.library.toml", root=str(here))
-    assert raised.value.code == "video.bad-library"
-
-
-@needs_ffmpeg
-def test_a_cut_shows_only_accepted_ranges_and_names_who_accepted_them(tmp_path):
-    from polyweave.kernel import provenance
-
-    here = _project(tmp_path)
-    _short(here / "short.mp4")
-    _library(here, _ACCEPTED + _REJECTED)
-    head = '[video]\nsize = [320, 180]\nlibrary = "media.library.toml"\n\n'
-    (here / "ok.cut.toml").write_text(
-        head + '[[clip]]\nvideo = "short.mp4"\nstart = 0.5\nlength = 1.0\n',
-        encoding="utf-8")
-    said = video.cut(QUIET, "ok.cut.toml", root=str(here))
-    record = provenance.read(said["file"], root=str(here))
-    assert record["params"]["approved"][0]["by"] == "Ana"
-    assert record["params"]["approved"][0]["range"] == [0.0, 2.0]
-    (here / "bad.cut.toml").write_text(
-        head + '[[clip]]\nvideo = "short.mp4"\nstart = 1.5\nlength = 1.0\n\n'
-        '[[clip]]\nvideo = "short.mp4"\nstart = 0.0\nlength = 1.0\n',
-        encoding="utf-8")
-    with pytest.raises(PolyweaveError) as raised:
-        video.cut(QUIET, "bad.cut.toml", root=str(here))
-    assert raised.value.code == "video.unapproved"
-    assert "rejected" in raised.value.message
-    found = video.check("bad.cut.toml", root=str(here))
-    assert [one["at"] for one in found["findings"]] == ["clip[1]"]
-
-
-@needs_ffmpeg
-def test_a_changed_or_uncatalogued_file_is_refused_by_a_cut(tmp_path):
-    here = _project(tmp_path)
-    _short(here / "short.mp4")
-    _library(here, _ACCEPTED)
-    (here / "other.mp4").write_bytes((here / "short.mp4").read_bytes())
     (here / "x.cut.toml").write_text(
         '[video]\nsize = [320, 180]\nlibrary = "media.library.toml"\n\n'
-        '[[clip]]\nvideo = "other.mp4"\nstart = 0.0\nlength = 1.0\n\n'
-        '[[clip]]\nvideo = "short.mp4"\nstart = 0.0\nlength = 1.0\n',
-        encoding="utf-8")
-    with (here / "short.mp4").open("ab") as grown:
-        grown.write(b"\0")
+        '[[clip]]\nfrom = "nowhere"\nstart = 0.0\nlength = 1.0\n', encoding="utf-8")
+    with pytest.raises(PolyweaveError) as raised:
+        video.cut(QUIET, "x.cut.toml", root=str(here))
+    assert raised.value.code == "video.bad-cut"
+    assert "urdido" in raised.value.remedy
     found = video.check("x.cut.toml", root=str(here))
-    codes = {one["at"]: one["code"] for one in found["findings"]}
-    assert codes == {"clip[1]": "video.unapproved",
-                     "clip[2]": "video.library-changed"}
+    said = [one for one in found["findings"] if one["at"] == "video"]
+    assert len(said) == 1 and "urdido" in said[0]["remedy"]
+    assert not any("has no library" in one["message"] for one in found["findings"])
+
+
+def test_describe_lists_neither_video_library_nor_video_claims():
+    from polyweave.kernel import describe
+
+    offered = describe.operations()
+    assert "video.library" not in offered and "video.claims" not in offered
+    assert "video.cut" in offered and "video.check" in offered
 
 # -- a cut says where it got to while it runs (§PW715) ---------------------------------
 
@@ -753,80 +682,7 @@ def test_a_failed_job_keeps_the_stage_it_reached(tmp_path):
     report.finish("failed", error={"code": "video.encode-failed"})
     assert state["stage"] == "failed" and state["last_stage"] == "rendering"
 
-# -- a narration's claims, their evidence and who reviewed them (§PW716) ---------------
-
-
-def _narrated(here: Path) -> None:
-    """A cut speaking one voice line at 4s, whose words are timed."""
-    from polyweave.kernel import provenance
-
-    _tone(here / "line.wav", 2.0, 220.0)
-    (here / "line.wav.words.json").write_text(json.dumps({
-        "sha256": provenance.sha256_of(here / "line.wav")[0],
-        "words": [{"word": "Gutenberg", "start": 0.2, "end": 0.7},
-                  {"word": "shipped", "start": 0.7, "end": 1.0},
-                  {"word": "in", "start": 1.0, "end": 1.1},
-                  {"word": "WordPress", "start": 1.1, "end": 1.5},
-                  {"word": "5.0", "start": 1.5, "end": 1.9}]}), encoding="utf-8")
-    (here / "story.cut.toml").write_text(
-        '[[clip]]\nstill = "card.png"\nlength = 8.0\n\n'
-        '[[voice]]\nfile = "line.wav"\nat = 4.0\n', encoding="utf-8")
-
-
-_CLAIM = ('[[claim]]\nid = "launch"\nsays = "Gutenberg shipped in WordPress 5.0"\n'
-          'kind = "fact"\nvoice = 1\nwords = "WordPress 5.0"\n'
-          'source = "https://wordpress.org/news/2018/12/bebo/"\n'
-          'excerpt = "WordPress 5.0, the block editor"\nhappened_on = 2018-12-06\n'
-          'retrieved_on = 2026-11-20\n')
-
-
-def test_a_claim_is_placed_on_its_words_and_approved_only_by_its_fingerprint(tmp_path):
-    from polyweave.layers.store import claims
-
-    here = _project(tmp_path)
-    _narrated(here)
-    (here / "story.claims.toml").write_text(_CLAIM, encoding="utf-8")
-    said = claims.claims("story.claims.toml", cut="story.cut.toml", out="review.md",
-                         root=str(here))
-    row = said["claims"][0]
-    assert row["status"] == "unreviewed" and row["at"] == pytest.approx(5.1)
-    assert said["passed"] is False and said["citations"] == []
-    assert row["fingerprint"] in (here / "review.md").read_text(encoding="utf-8")
-    (here / "story.claims.toml").write_text(
-        _CLAIM + f'\n[claim.review]\nby = "Ana"\non = 2026-11-21\nverdict = "approved"'
-        f'\nfingerprint = "{row["fingerprint"]}"\n', encoding="utf-8")
-    approved = claims.claims("story.claims.toml", cut="story.cut.toml", root=str(here))
-    assert approved["passed"] is True
-    assert approved["citations"] == [
-        "https://wordpress.org/news/2018/12/bebo/ (2026-11-20)"]
-    _tone(here / "line.wav", 2.0, 330.0)  # the narration is spoken again
-    stale = claims.claims("story.claims.toml", cut="story.cut.toml", root=str(here))
-    assert stale["claims"][0]["status"] == "stale"
-
-
-def test_a_statistic_past_its_deadline_expires_and_footage_needs_its_own_date(tmp_path):
-    from polyweave.layers.store import claims
-
-    here = _project(tmp_path)
-    _narrated(here)
-    (here / "story.claims.toml").write_text(
-        '[[claim]]\nid = "share"\nsays = "43% of the web"\nkind = "statistic"\n'
-        'voice = 1\nnote = "W3Techs, read by hand"\npublished_on = 2024-01-01\n'
-        'review_by = 2025-01-01\n\n'
-        '[[claim]]\nid = "missing"\nsays = "the editor"\nkind = "fact"\nvoice = 1\n'
-        'words = "block editor"\nnote = "seen"\nhappened_on = 2018-12-06\n',
-        encoding="utf-8")
-    said = claims.claims("story.claims.toml", cut="story.cut.toml", root=str(here))
-    assert {r["id"]: r["status"] for r in said["claims"]} == {
-        "share": "expired", "missing": "unanchored"}
-    (here / "f.claims.toml").write_text(
-        '[[claim]]\nid = "demo"\nsays = "the 2018 launch"\nkind = "footage"\n'
-        'clip = 1\nnote = "a 2021 demonstration"\nhappened_on = 2018-12-06\n',
-        encoding="utf-8")
-    with pytest.raises(PolyweaveError) as raised:
-        claims.claims("f.claims.toml", root=str(here))
-    assert raised.value.code == "video.bad-claims"
-    assert "published_on" in raised.value.message
+# -- sources a video cites, kept whole in its description (§PW716) -------------------
 
 
 def test_a_description_keeps_cited_sources_whole(tmp_path):

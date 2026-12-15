@@ -501,41 +501,12 @@ place of seconds: `clip[n]` is the n-th clip's seconds in the cut (from where it
 begins), `voice[n]` the n-th voice line's, from its `at` for as long as its file runs; a
 place the cut does not have is `video.bad-cut`.
 
-## Fetched media and the ranges a person accepted (§PW714)
+## A narrated cut's catalogue and claims are urdido's (§PW741)
 
-A `*.library.toml` holds one `[[source]]` per fetched file: `file`, its `sha256`,
-`seconds`, and the `licence`, `page` and `author` its provenance record names, all
-written by `video.library add=<file>`, which adds a file as `rights = "unreviewed"` and
-decides nothing. A person sets `rights` to `cleared` or `refused` with `rights_by`, may
-add `tags` (people and events they confirmed), and records each decision as a
-`[[source.range]]`: `start` and `end` in seconds (both left out: the whole file),
-`verdict` `accepted` or `rejected`, `reason`, `by` and `on`. A range missing any of
-verdict, reason, by or on is `video.bad-library`. Adding a file already held answers its
-entry as `held`, rejected ranges included, and appends nothing.
-
-A cut naming `[video] library` shows a `video` or `still` clip (a stock clip by its
-copy) only where the source's rights are `cleared`, its stretch lies inside one accepted
-range (a still's needs a whole-file range) and touches no rejected one; otherwise
-`video.unapproved`. A file gone or whose SHA-256 moved since is
-`video.library-changed`. Captured runs are not catalogued. The cut's record carries
-`library` and `approved`, one entry per file clip with the range, `by`, `on`, `reason`
-and the source's tags. `video.check` reports each clip's refusal as its own finding.
-## A narration's claims and their evidence (§PW716)
-
-A `*.claims.toml` beside a cut holds one `[[claim]]` per thing the narration asserts:
-`id`, `says`, `kind` (`fact`, `statistic`, `conclusion` or `footage`), its anchor
-(`voice = n`, the cut's n-th voice line, with `words` it rests on; footage `clip = n`),
-`source` with `excerpt` and `retrieved_on`, or a `note`, and dates: a fact's
-`happened_on`; a statistic's `published_on` and `review_by`; footage's `happened_on`
-(what it depicts) and `published_on` (the footage's own date), kept apart so a later
-demonstration never dates an earlier event. Anything missing is `video.bad-claims`.
-
-A `[claim.review]` is a person's: `by`, `on`, `verdict` (`approved` or `rejected`) and
-the `fingerprint` they reviewed. `video.claims path cut` answers each claim in the cut's
-order with `at` (the voice line's `at` plus the words' start in its `<file>.words.json`,
-when that file's SHA-256 matches; the clip's start for footage), its fingerprint (its
-own fields and the SHA-256 of the line or clip it is anchored in) and `status`:
-`approved`, `unreviewed`, `rejected`, `stale` (fingerprint moved since the review),
-`expired` (`review_by` past) or `unanchored` (its place or words not found). `out`
-writes a Markdown page for the review. `citations` lists the approved claims' URL
-sources, which `store.description cited` keeps whole under Sources, inside its limit.
+video.library (§PW714) and video.claims (§PW716) kept a catalogue of fetched media
+with the ranges people accepted, and a narration's claims with their evidence. Both
+belong to an authored narrated cut, which urdido owns, and they were removed. A cut
+still naming `[video] library` is `video.bad-cut`, its remedy saying the catalogue is
+urdido's; `video.check` reports it as one finding at `video`. `stock.find` no longer
+takes `library`. `store.description cited` stays: it keeps whole whatever source URLs
+it is given, whoever reviewed them.

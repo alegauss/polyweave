@@ -8,34 +8,6 @@
 
 ## Block D — Fetching from a paid service without surprise
 
-### §PW741 Narrated-cut catalogue and claims leave for urdido
-
-Where it showed up: urdido (UR34), the video framework extracted from marketing's
-`video-maker/`. On 2026-12-14 the owner settled the boundary: urdido owns an authored
-narrated cut (declaration, timeline, cards, mix, review, claims, publishing); polyweave
-owns the media primitives (stock, capture, voice and word times, HTML to still,
-measuring a finished file, frames, provenance, budgets).
-
-PW714 and PW716 were filed from marketing before urdido existed and shipped
-`video.library` (layers/store/library.py) and `video.claims` (layers/store/claims.py).
-urdido keeps its own (`library.py`, `claims.py`), and no project calls polyweave's: a
-search of urdido, marketing, games, Spinhold and Cottony finds none.
-
-Not part of this: `video.cut` is PW429's teaser cut from captured runs, which Spinhold
-RK223 still plans to use, and `video.check` (PW712), its interval review (PW713) and
-progress (PW715) are that cut's own preflight and review over `*.cut.toml`. urdido reads
-`video.toml`, so they duplicate nothing there; they stay.
-
-What polyweave should do: mark `video.library` and `video.claims` deprecated in
-`describe`, naming urdido as where a narrated cut keeps its catalogue and claims, and
-drop them after one release. Their seams go with them: a cut's `[video] library` key
-(refused with the same note once dropped) and `store.description`'s citing of claims.
-Where either holds something a primitive needs (a sha256 or licence read urdido lacks),
-move it into a primitive first and file the urdido side as a UR line.
-
-Done when `describe` lists neither, `video.cut` still builds a teaser without them, and
-urdido names each polyweave primitive its checks use.
-
 ## Block E — One world with the engine
 
 ## Block F — Motion

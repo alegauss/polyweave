@@ -57,7 +57,7 @@ def description(
     *,
     summary: Annotated[str, Param("what the video is, as its first paragraph")] = "",
     chapters: Annotated[list, Param("each {at, title}, the first at 0 seconds")] = None,
-    cited: Annotated[list, Param("sources kept whole, as video.claims' citations")
+    cited: Annotated[list, Param("source URLs the video cites, each kept whole")
                      ] = None,
     limit: Annotated[int, Param("the platform's character limit", lo=1)] = 5000,
     out: Annotated[str, Param("where the text is written, if anywhere")] = None,
@@ -67,8 +67,8 @@ def description(
 
     A file whose record carries a `credit` (an attribution its licence requires) has it
     kept whole. The others are grouped under their service and licence, naming their
-    authors once each. `cited` are the sources a narration's approved claims rest on,
-    each kept whole under Sources (§PW716). YouTube watch URLs are shortened. A file
+    authors once each. `cited` are the sources the video rests on, each kept whole
+    under Sources (§PW716). YouTube watch URLs are shortened. A file
     whose licence no record
     states is in `unstated` and left out, never given a licence. A text longer than
     `limit` is refused with its length and the required credits' share; nothing is cut.

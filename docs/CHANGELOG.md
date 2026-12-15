@@ -112,6 +112,7 @@
 - ✅ **PW731** **purchase.quote re-derives each price row, so a textured mesh, a training run or a cut variation is quoted low** — purchase.quote prices through each operation's registered pricer: a textured mesh, a training run, a variation and its cut, a free local line (design recorded in `docs/specs/fetching.md`).
 - ✅ **PW732** **A mesh bought through polyweave cannot be rigged or animated by Meshy without calling its API outside the ledger** — mesh.rig and mesh.animate rig a mesh and buy library actions on Meshy through the ceiling, recorded against the mesh; the library lists free (design recorded in `docs/specs/fetching.md`).
 - ✅ **PW737** **A VoiceStudio take cannot be given a seed or a delivery instruction, so a retake is random and a question reads flat** — A voice.lines file or line names seed and instruct; VoiceStudio gets both, the take keeps them, and a changed one voices it again (design recorded in `docs/specs/project-config.md`).
+- ✅ **PW741** **video.library and video.claims keep a narrated cut's catalogue and claims, which urdido owns, and nothing calls them** — video.library, video.claims and stock.find library= are gone; a cut naming [video] library is refused pointing at urdido; video.cut stays (design recorded in `docs/specs/video.md`).
 
 ## Block E — One world with the engine
 

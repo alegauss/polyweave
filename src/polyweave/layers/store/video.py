@@ -15,7 +15,6 @@ music_from = 0.0             # seconds into it the teaser starts
 music_gain = 0.0             # dB
 clip_audio = false           # each clip's own audio.wav mixed in under the music
 fade_out = 1.0               # seconds the end fades to black and silence
-library = "footage/media.library.toml"  # file clips only from accepted ranges (§PW714)
 
 [[clip]]
 from = ".polyweave/teaser/fight"   # a folder capture.movie wrote
@@ -98,7 +97,13 @@ _VIDEO_KEYS = {
     "clip_audio",
     "fade_out",
     "music_loop",
-    "library",
+}
+
+#: `[video]` keys that once did something and are refused with where it went (§PW741):
+#: a narrated cut's catalogue of fetched media lives in urdido now.
+_GONE_KEYS = {
+    "library": "a catalogue of fetched media and the ranges people accepted is "
+    "urdido's now; keep it in the narrated cut's urdido project and drop the key",
 }
 _TRACK_KEYS = {"language", "title"}
 _VOICE_KEYS = {"file", "at", "track", "gain"}
@@ -152,6 +157,15 @@ def _number(
     return float(value)
 
 
+def _gone(video: dict) -> PolyweaveError | None:
+    """The refusal for a `[video]` key that left polyweave, naming where it went."""
+    for key, where in _GONE_KEYS.items():
+        if key in video:
+            return _bad(f"[video] {key} is no longer read by video.cut", where,
+                        given=key)
+    return None
+
+
 def read(source: Path, here: Path) -> dict:
     """The edit a `*.cut.toml` declares, each clip's sequence found and its stretch
     checked against what the run holds."""
@@ -172,6 +186,9 @@ def read(source: Path, here: Path) -> dict:
             given=str(source),
         ) from exc
     video = declared.get("video", {})
+    gone = _gone(video)
+    if gone is not None:
+        raise gone
     unknown = sorted(set(declared) - _TABLES) + sorted(
         set(video) - _VIDEO_KEYS
     )
@@ -220,15 +237,7 @@ def read(source: Path, here: Path) -> dict:
         )
     tracks, voices, subtitles = _spoken(declared, here, total)
     overlays = _overlays(declared, here, size, total)
-    shown = []
-    if video.get("library"):
-        # Each file clip held to a range a person accepted (§PW714).
-        from polyweave.layers.store.library import approved
-
-        shown = approved(here / str(video["library"]), here, clips)
     return {
-        "library": video.get("library"),
-        "approved": shown,
         "out": video.get("out"),
         "size": size,
         "fps": fps,
@@ -1163,8 +1172,6 @@ def cut(
                 "fps": declared["fps"],
                 "clips": len(declared["clips"]),
                 **({"interval": list(window)} if window is not None else {}),
-                **({"library": declared["library"], "approved": declared["approved"]}
-                   if declared["library"] else {}),
             },
             measurements={k: v for k, v in found.items() if k in VIDEOS},
             root=here,
@@ -1537,7 +1544,11 @@ def check(
                               detail=str(exc)[:400]))
         return {"source": source, "findings": findings, "passed": False}
     video = declared.get("video", {})
-    unknown = sorted(set(declared) - _TABLES) + sorted(set(video) - _VIDEO_KEYS)
+    gone = _gone(video)
+    if gone is not None:
+        failed(gone, "video")
+    unknown = sorted(set(declared) - _TABLES) + sorted(
+        set(video) - _VIDEO_KEYS - set(_GONE_KEYS))
     if unknown:
         failed(_bad(f"{path.name} has no {', '.join(unknown)}",
                     f"[video] takes {', '.join(sorted(_VIDEO_KEYS))}",
@@ -1579,28 +1590,9 @@ def check(
         failed(error, "voice")
     for error in _repeated(declared.get("repetition") or {}, clips, here):
         failed(error, "repetition")
-    if video.get("library"):
-        _held(here / str(video["library"]), clips, here, failed)
     return {"source": source, "clips": len(declared.get("clip", [])),
             "seconds": round(total, 3), "findings": findings,
             "passed": not findings}
-
-
-def _held(library: Path, clips: list[dict], here: Path, failed: Any) -> None:
-    """Each file clip held to the library's accepted ranges, one finding a clip
-    (§PW714). `clips` holds only those that read, each with its place as `at`."""
-    from polyweave.layers.store.library import approved_clip, held
-
-    try:
-        sources = held(library, here)
-    except PolyweaveError as error:
-        failed(error, "video")
-        return
-    for clip in clips:
-        try:
-            approved_clip(sources, clip["at"], clip, here)
-        except PolyweaveError as error:
-            failed(error, f"clip[{clip['at']}]")
 
 
 def _repeated(limits: dict, clips: list[dict], here: Path) -> list[PolyweaveError]:
