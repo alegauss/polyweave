@@ -480,3 +480,68 @@ def test_an_anchored_expected_line_is_found_below_the_first_line(tmp_path):
     )
     assert found["ok"] is True
     assert found["found"] == {"ran": "3", "failed": "0"}
+
+
+# -- a headless run stays off the desktop (§PW740) -----------------------------------
+
+NO_WINDOW = 0x08000000
+GROUP = 0x00000200
+
+
+@pytest.fixture
+def on_windows(monkeypatch):
+    """Windows' flags, on whichever desk the suite runs."""
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(subprocess, "CREATE_NO_WINDOW", NO_WINDOW, raising=False)
+    monkeypatch.setattr(subprocess, "CREATE_NEW_PROCESS_GROUP", GROUP, raising=False)
+
+
+def test_only_a_headless_run_on_windows_is_started_with_no_window(
+    on_windows, monkeypatch
+):
+    import sys
+
+    assert engine.windowless(["godot", "--headless", "--import"]) == NO_WINDOW
+    assert engine.windowless(["godot", "--path", "game"]) == 0
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert engine.windowless(["godot", "--headless"]) == 0
+
+
+class Started(Exception):
+    """Raised by a stand-in Popen once it has seen how it was asked to start."""
+
+
+def test_every_launch_passes_the_flags_through(tmp_path, on_windows, monkeypatch):
+    seen = []
+
+    def popen(command, **how):
+        seen.append(how.get("creationflags"))
+        raise Started
+
+    monkeypatch.setattr(engine.subprocess, "Popen", popen)
+    for command in (["godot", "--headless", "--quit"], ["godot", "--path", "game"]):
+        with pytest.raises(Started):
+            engine._launch(command, cwd=tmp_path, timeout=1)
+    assert seen == [NO_WINDOW, 0]
+
+
+def test_a_headless_game_open_starts_with_no_window_in_its_own_group(
+    tmp_path, on_windows, monkeypatch
+):
+    from polyweave.layers.engine import driving
+
+    project(tmp_path)
+    seen = []
+
+    def popen(command, **how):
+        seen.append((command, how.get("creationflags")))
+        raise Started
+
+    monkeypatch.setattr(driving.subprocess, "Popen", popen)
+    with pytest.raises(Started):
+        driving.opened(root=str(tmp_path))
+    [(command, flags)] = seen
+    assert "--headless" in command
+    assert flags == GROUP | NO_WINDOW

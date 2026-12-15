@@ -131,6 +131,7 @@
 - ✅ **PW280** **no capture can take a picture larger than the desktop, so a 4K key art on a 4K screen always comes back shrunk** — capture.run retakes a shrunk picture with the window borderless, which holds sizes past the desktop, and keeps the size for later runs (design recorded in `docs/specs/engine.md`).
 - 🗑 **PW283** **capture.movie asked a size past the desktop likely records every frame at the work area's size** — abandoned: Measured on Godot 4.7.1, a movie asked at 8000x120 records 8000x120 frames through its window overrides alone, so it is not shrunk.
 - ✅ **PW296** **every capture opens a Godot window on the desktop, so a gate run flashes dozens of them and steals focus** — A capture's engine starts minimised and unfocused through the run's override.cfg, and an autoload keeps it drawing, so a gate shows no Godot window (design recorded in `docs/specs/engine.md`).
+- ✅ **PW740** **a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop** — Headless engine runs through _launch and game.open start with CREATE_NO_WINDOW on Windows, so a suite run flashes no Godot consoles; a windowed capture is left alone.
 
 ## Block F — Motion
 

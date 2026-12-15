@@ -233,9 +233,11 @@ def opened(
     log = folder / f"{session}.log"
     command = [*through, engine.find(here), *args, "--script", script, "--", *after]
     with log.open("w", encoding="utf-8") as out:
-        # Its own process group, so it outlives a command line that opened it.
+        # Its own process group, so it outlives a command line that opened it, and no
+        # console window where it runs headless (§PW740).
         extra: dict[str, Any] = (
-            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP
+             | engine.windowless(command)}
             if sys.platform == "win32"
             else {"start_new_session": True}
         )

@@ -12,8 +12,6 @@
 
 ## Block E — One world with the engine
 
-- 📋 **PW740** (deps: —) **a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop** — Each headless run through _launch or game.open can open a console window, so a suite run under an agent takes over the desk it should leave alone. → §PW740
-
 ## Block F — Motion
 
 ## Block G — Geometry as a declaration

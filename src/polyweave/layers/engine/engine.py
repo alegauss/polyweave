@@ -33,6 +33,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Annotated, Any
@@ -131,6 +132,20 @@ def _errors(output: str, pattern: re.Pattern) -> list[dict]:
     return out
 
 
+def windowless(command: list[str]) -> int:
+    """The creation flags that keep a headless run off the desktop (§PW740).
+
+    With no console of its own to inherit (pytest under an agent's shell, a worker),
+    Windows gives Godot's `_console.exe` wrapper a fresh console window, so every
+    headless run flashed one in the taskbar. `CREATE_NO_WINDOW` gives the wrapper a
+    console nobody sees, which still relays the output through the pipe. A run with a
+    window (a capture) is left alone: PW296 keeps that one minimised.
+    """
+    if sys.platform != "win32" or "--headless" not in command:
+        return 0
+    return subprocess.CREATE_NO_WINDOW
+
+
 def _launch(
     command: list[str], *, cwd: Path, timeout: float, env: dict | None = None
 ) -> tuple[str, int]:
@@ -150,6 +165,7 @@ def _launch(
         text=True,
         encoding="utf-8",
         errors="replace",
+        creationflags=windowless(command),
     ) as running:
         children.watch(running.pid)
         try:

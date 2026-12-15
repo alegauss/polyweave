@@ -29,7 +29,7 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "B", title: "Seeing the result cheaply", open: 0 },
   { block: "C", title: "The asset compiler", open: 0 },
   { block: "D", title: "Fetching from a paid service without surprise", open: 1 },
-  { block: "E", title: "One world with the engine", open: 1 },
+  { block: "E", title: "One world with the engine", open: 0 },
   { block: "F", title: "Motion", open: 0 },
   { block: "G", title: "Geometry as a declaration", open: 0 },
   { block: "H", title: "Proof on a real game", open: 0 },
@@ -57,13 +57,6 @@ export const generatedTasks: GeneratedTask[] = [
     block: "D",
     symptom: "video.library and video.claims keep a narrated cut's catalogue and claims, which urdido owns, and nothing calls them",
     why: "Two products keep the same catalogue and claims, so each fix lands in one and the other drifts; video.cut and its check and review stay.",
-    deps: [],
-  },
-  {
-    id: "PW740",
-    block: "E",
-    symptom: "a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop",
-    why: "Each headless run through _launch or game.open can open a console window, so a suite run under an agent takes over the desk it should leave alone.",
     deps: [],
   },
   {

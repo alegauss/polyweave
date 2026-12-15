@@ -38,36 +38,6 @@ urdido names each polyweave primitive its checks use.
 
 ## Block E — One world with the engine
 
-### §PW740 Headless engine runs start with no window
-
-Seen on 2026-12-04 from the jogarei session: another Claude Code session was running
-`python -m pytest -q` in this checkout, and the owner saw Godot icons appearing and
-vanishing in the Windows taskbar for the whole run. The process tree at that moment:
-
-```
-python -m pytest -q
-  Godot_v4.7.1-stable_win64_console.exe --headless --path <pytest tmp>\test_a_broken_audio_runtime_fa0\game
-      --quit-after 10000000 --script res://addons/polyweave/audio/proof.gd
-    Godot_v4.7.1-stable_win64.exe  (same arguments)
-```
-
-PW296 made a *capture's* window start minimised; this is the other path, an engine run
-with `--headless`, and the suite runs many of them.
-
-Where: `engine._launch` in `src/polyweave/layers/engine/engine.py` starts nearly every
-engine run (`run`, every `--import`, pack, frame cost, testing, integrity, export smoke)
-with `subprocess.Popen` and no `creationflags`. With no parent console, Windows gives
-the `_console.exe` wrapper a fresh console window. `kernel/jobs/process.py` already
-passes `CREATE_NO_WINDOW`; `game.open`'s headless start in `driving.py` has its own
-`Popen` and does not.
-
-What polyweave should do: at that seam, not per caller, a Windows command holding
-`--headless` starts with `creationflags=CREATE_NO_WINDOW` (a `STARTUPINFO` with
-`SW_HIDE` if the GUI child still shows); `game.open` headless adds the flag beside its
-process group. Output must still come back through the pipe. A capture that needs a
-window keeps PW296's behaviour. Tests: the flag reaches `_launch` and `game.open` for a
-headless command, and not for a windowed capture.
-
 ## Block F — Motion
 
 ## Block G — Geometry as a declaration
