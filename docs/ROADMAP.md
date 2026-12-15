@@ -6,10 +6,6 @@
 
 ## Block C — The asset compiler
 
-## Block D — Fetching from a paid service without surprise
-
-## Block E — One world with the engine
-
 ## Block F — Motion
 
 ## Block G — Geometry as a declaration
