@@ -135,10 +135,24 @@ class Service:
     directs: tuple[str, ...] = ()
     #: Reached with no key where its base is this machine.
     keyless: bool = False
+    #: (base) -> whether a server on this machine answers now, which a plan reports
+    #: without starting anything (§PW739); none where the service is not local.
+    up: Callable[[str], bool] | None = None
+    #: (base, root) -> starts the server on this machine where it does not answer and
+    #: waits for it, refusing where it does not come up; `buy` calls it before a take.
+    wake: Callable[[str, Path], None] | None = None
 
 
 #: Hosts a keyless service may be reached on without a key: this machine.
 LOOPBACK = ("localhost", "127.0.0.1", "[::1]")
+
+
+def on_this_machine(base: str) -> bool:
+    """Whether a base names this machine, the one place a server is ever started."""
+    import urllib.parse
+
+    host = urllib.parse.urlsplit(base).netloc.rsplit(":", 1)[0] if base else ""
+    return host in LOOPBACK or f"[{host}]" in LOOPBACK
 
 
 def providers() -> dict[str, Service]:
@@ -213,6 +227,10 @@ def buy(adapter: Service, order: Order, report=None) -> dict | list[dict]:
                       "measured": False, "outputs": 1,
                       "artefact": order.kept.get("out")}, root=root)
     try:
+        # A server on this machine that closed itself is started, not refused (§PW739);
+        # one elsewhere is somebody else's to run.
+        if adapter.wake is not None and on_this_machine(order.base):
+            adapter.wake(order.base, root)
         before = adapter.balance(order.base, order.key) if adapter.balance else None
         handle = adapter.submit(order)
     except Exception:

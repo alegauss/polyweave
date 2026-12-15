@@ -36,8 +36,6 @@
 
 ## Block P — Music and sound a game can ship
 
-- 📋 **PW739** (deps: —) **voice.lines refuses every VoiceStudio take once its headless backend closed itself; the remedy is to start it by hand** — A local voice run of an hour fails at its first take whenever the backend idled out, and each project writes its own starter. → §PW739
-
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them

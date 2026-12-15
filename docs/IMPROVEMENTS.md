@@ -112,32 +112,6 @@ verdict, and each gap it met is a filed line.
 
 ## Block P — Music and sound a game can ship
 
-### §PW739 VoiceStudio started when it is not running
-
-Found in Jogarei (JO388), 2026-12-04. VoiceStudio's headless backend, started through
-its CLI (`voicestudio.exe voices list`), closes itself after a quiet spell; the next
-`urdido prepare ... --service voicestudio --execute`, which calls `voice.lines`, is
-refused with `fetch.service-error` "VoiceStudio could not be reached at
-http://127.0.0.1:3900/generate". The remedy says to start VoiceStudio by hand.
-
-Jogarei's reader (site/scripts/tv-voice.mjs, `ensureBackend`) and its urdido test driver
-(site/scripts/tv-urdido.mjs) both work round it: probe `/v1/models`; if it does not
-answer, run the CLI once (any command starts the backend headless) and wait up to five
-minutes. `%APPDATA%\VoiceStudio\backend.json` holds the stage (`starting`, `ready`) and
-the address while it runs.
-
-Do: an optional start hook on the adapter, called by the service seam before `submit`
-when the base is loopback and does not answer. VoiceStudio's starts the CLI, found as
-`engine.find` finds Godot (`[paths] voicestudio`, then `$VOICESTUDIO_CLI`, then PATH),
-detached and with no window (§PW740), waits for `backend.json` to read `ready`, and
-refuses only when it does not come up, saying how long it waited and naming the address
-`backend.json` gives where it differs from `base`. Only an executing buy starts it: a
-plan starts nothing and reports whether the backend is up.
-
-Tests: an unreached base starts the CLI once and the take goes through; no CLI found
-keeps today's refusal with the lookup named; a plan never starts it; a remote base is
-never started. Then both Jogarei workarounds go.
-
 ## Block Q — Words held to the world
 
 ## Block R — Levels measured before a person plays them

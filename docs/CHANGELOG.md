@@ -559,6 +559,7 @@
 - ✅ **PW729** **voice.lines and sound.speak buy only from ElevenLabs, so a local voice service like VoiceStudio cannot be declared** — voice.lines and sound.speak voice lines free on VoiceStudio via [service] adapter, ledgered at zero with the engine's licence (design recorded in `docs/specs/project-config.md`).
 - ✅ **PW735** **voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take** — A free voice.lines plan gives each line's seconds and the set's, at the median pace of the engine's earlier takes, or says none exist (design recorded in `docs/specs/project-config.md`).
 - ✅ **PW738** **voice.lines crashes with KeyError '.mp3' when a VoiceStudio take answered as WAV is written to an mp3 target** — A VoiceStudio take answered as WAV is written to the mp3 its out names; a suffix polyweave cannot write is refused as sound.unknown-format.
+- ✅ **PW739** **voice.lines refuses every VoiceStudio take once its headless backend closed itself; the remedy is to start it by hand** — A take finding VoiceStudio closed runs its CLI once with no window and waits for it; a plan reports backend up, and a refusal says where it looked or how long.
 
 ## Block Q — Words held to the world
 

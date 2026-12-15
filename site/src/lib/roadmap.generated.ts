@@ -40,7 +40,7 @@ export const generatedBlocks: GeneratedBlock[] = [
   { block: "M", title: "What a game needs beyond the look", open: 0 },
   { block: "N", title: "Pictures held to a canon", open: 0 },
   { block: "O", title: "A person sees and answers", open: 0 },
-  { block: "P", title: "Music and sound a game can ship", open: 1 },
+  { block: "P", title: "Music and sound a game can ship", open: 0 },
   { block: "Q", title: "Words held to the world", open: 0 },
   { block: "R", title: "Levels measured before a person plays them", open: 1 },
   { block: "S", title: "Playing the game, not only rendering it", open: 0 },
@@ -64,13 +64,6 @@ export const generatedTasks: GeneratedTask[] = [
     block: "E",
     symptom: "a headless engine run still flashes a Godot window in the taskbar, so a pytest run puts dozens on the desktop",
     why: "Each headless run through _launch or game.open can open a console window, so a suite run under an agent takes over the desk it should leave alone.",
-    deps: [],
-  },
-  {
-    id: "PW739",
-    block: "P",
-    symptom: "voice.lines refuses every VoiceStudio take once its headless backend closed itself; the remedy is to start it by hand",
-    why: "A local voice run of an hour fails at its first take whenever the backend idled out, and each project writes its own starter.",
     deps: [],
   },
   {

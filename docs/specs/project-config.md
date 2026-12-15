@@ -48,6 +48,7 @@ sittings   = "art/review"               # where every sitting is laid out; empty
 fluidsynth = "fluidsynth"               # plays a score's General MIDI parts
 soundfont  = "${SOUNDFONT}"             # the General MIDI library it plays; never bundled
 surge      = ""                         # Surge XT's .vst3; empty finds the usual install
+voicestudio = "voicestudio"             # starts VoiceStudio's backend when a take finds it closed
 
 [render]
 rungs        = ["sphere", "preview", "final"]
@@ -325,7 +326,8 @@ config file carrying an API key is a config file that gets committed.
 
 **Only a binary path may be absolute.** Everything else resolves under `[project] root`,
 because a path pointing outside the tree is state a colleague cannot reproduce. A render's
-engines and instrument libraries (`fluidsynth`, `soundfont`, `surge`) count as binaries:
+engines and instrument libraries (`fluidsynth`, `soundfont`, `surge`) and a local
+service's starter (`voicestudio`) count as binaries:
 they are installed per machine, and a 30 MB SoundFont does not belong in a game's tree.
 
 **Nothing is written outside the tree.** `[paths] work` is the only writable location the

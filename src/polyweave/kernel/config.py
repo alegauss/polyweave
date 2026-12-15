@@ -57,6 +57,7 @@ _BINARIES = (
     "paths.fluidsynth",
     "paths.soundfont",
     "paths.surge",
+    "paths.voicestudio",
 )
 
 #: Settings that name a file inside the tree although they do not live under `[paths]`.
@@ -131,6 +132,9 @@ KERNEL_DEFAULTS: dict[str, Any] = {
         "fluidsynth": "fluidsynth",
         "soundfont": "",
         "surge": "",
+        # The CLI that starts VoiceStudio's backend where a take finds it closed
+        # (§PW739); $VOICESTUDIO_CLI, then PATH, where the project names none.
+        "voicestudio": "voicestudio",
     },
     "tolerance": {
         "alpha_floor": 0.02,

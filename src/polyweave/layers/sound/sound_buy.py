@@ -247,11 +247,18 @@ def _adapter(about: dict, spoken: bool) -> S.Service:
 def _reached(name: str, about: dict, adapter: S.Service) -> tuple[str, str]:
     """Where the service is and its key; a keyless one on this machine needs none."""
     base = str(about.get("base") or "")
-    host = urllib.parse.urlsplit(base).netloc.rsplit(":", 1)[0] if base else ""
-    if adapter.keyless and not about.get("key_env") and (
-            host in S.LOOPBACK or f"[{host}]" in S.LOOPBACK):
+    if adapter.keyless and not about.get("key_env") and S.on_this_machine(base):
         return base, ""
     return client.reached(name, about)
+
+
+def _awake(adapter: S.Service, about: dict) -> dict:
+    """Whether a server on this machine answers, for a plan, which starts nothing: the
+    take that spends is what starts it (§PW739)."""
+    base = str(about.get("base") or "")
+    if adapter.up is None or not S.on_this_machine(base):
+        return {}
+    return {"backend": {"base": base, "up": bool(adapter.up(base))}}
 
 
 def _priced(adapter: S.Service, name: str, about: dict, model: str, text: str | None,
@@ -889,6 +896,7 @@ def lines(
         "spent": False,
         # A service on this machine charges nothing and draws on no ceiling (§PW729).
         **({"free": True} if adapter.free else {}),
+        **_awake(adapter, about),
     }
     _timed(plan, answer, adapter, here, name, model)
     if not spend or not plan:
@@ -1169,6 +1177,7 @@ def _scripted(report, script: str, *, locale, keys, spend, out, model, service,
         "left": left["left"], "unit": left["unit"], "spent": False,
         **({"opening": opening} if opening else {}),
         **({"free": True} if adapter.free else {}),
+        **_awake(adapter, about),
     }
     _timed(plan, answer, adapter, here, name, model)
     if not spend or not plan:
@@ -1490,8 +1499,8 @@ def _target(config, cue: str | None, out: str | None) -> Path:
 
 
 #: How ffmpeg writes each format a cue may declare.
-# PW738: every format a take or a cue may be written as; .mp3 sat in two local copies only,
-# so a WAV answer (VoiceStudio) written to an mp3 target raised a KeyError.
+# PW738: every format a take or a cue may be written as; .mp3 sat in two local copies
+# only, so a WAV answer (VoiceStudio) written to an mp3 target raised a KeyError.
 _SHAPED = {".mp3": ["-f", "mp3"], ".wav": ["-f", "wav", "-c:a", "pcm_s16le"],
            ".ogg": ["-f", "ogg", "-c:a", "libvorbis", "-q:a", "6"],
            ".flac": ["-f", "flac"], ".opus": ["-f", "opus", "-c:a", "libopus"]}
@@ -1502,7 +1511,8 @@ def _transcoded(body: bytes, target: Path) -> bytes:
     if target.suffix.lower() not in _SHAPED:
         raise PolyweaveError(
             "sound.unknown-format",
-            f"{target.name}: polyweave writes no {target.suffix or 'suffix-less'} audio",
+            f"{target.name}: polyweave writes no "
+            f"{target.suffix or 'suffix-less'} audio",
             f"name the take with one of {', '.join(sorted(_SHAPED))}",
             given=target.suffix.lower(), allowed=sorted(_SHAPED),
         )

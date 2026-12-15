@@ -13,6 +13,11 @@ take as it refuses one from a free tier (§PW448).
 What the domain asks is `text`, `voice` (the profile id), `model` (the engine),
 `language` and `speed` where it sets one, and a take's `seed` and `instruct` where its
 line names them (§PW737).
+
+Its headless backend closes itself after a quiet spell, and any CLI command starts it
+again. So a take that finds a base on this machine silent runs the CLI once, with no
+window, and waits for the server to answer before it is refused (§PW739); a plan only
+says whether it is up.
 """
 
 from __future__ import annotations
@@ -20,7 +25,13 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import os
+import shutil
+import subprocess
+import sys
+import time
 import uuid
+from pathlib import Path
 
 from polyweave.kernel.errors import PolyweaveError
 
@@ -29,6 +40,14 @@ from . import service as S
 
 GENERATE = "/generate"
 MODELS = "/models"
+
+#: Seconds a started backend may take to answer: it loads a model first, and Jogarei's
+#: own starter waited five minutes for it.
+WAKE_S = 300.0
+#: Seconds between two asks while it starts.
+WAKE_EVERY = 2.0
+#: What the CLI is run with to start the backend; any command does.
+WAKE_ARGS = ("voices", "list")
 
 #: Seconds a take may take: VoxCPM2 spoke ten seconds in about three and a half
 #: minutes on an 8 GB GPU, so the paid services' two minutes would cut it off.
@@ -51,6 +70,101 @@ def _unreached(url: str, exc: client.Unreached) -> PolyweaveError:
         "start VoiceStudio (its backend address is in %APPDATA%\\VoiceStudio\\"
         "backend.json) and set base under the service to it",
         detail=exc.reason,
+    )
+
+
+def up(base: str) -> bool:
+    """Whether the server answers at `base` now; any answer at all is one."""
+    try:
+        client.send(f"{base}{MODELS}", timeout=5)
+    except (client.Unreached, OSError):
+        return False
+    return True
+
+
+def cli(root) -> tuple[str | None, str]:
+    """The CLI that starts the backend, and how it was looked for: what the project's
+    `[paths] voicestudio` names, then $VOICESTUDIO_CLI, then PATH, as `engine.find`
+    finds Godot."""
+    from polyweave.kernel.config import load
+
+    settings = load(root)
+    if settings.declared("paths.voicestudio"):
+        stated = settings.path("paths.voicestudio")
+        if not stated.is_absolute():
+            stated = settings.root / stated
+        found = str(stated) if stated.is_file() else None
+        return found, f"[paths] voicestudio ({stated})"
+    named = os.environ.get("VOICESTUDIO_CLI")
+    if named:
+        return (named if Path(named).is_file() else None), f"$VOICESTUDIO_CLI ({named})"
+    word = str(settings.get("paths.voicestudio") or "voicestudio")
+    return shutil.which(word), f"{word} on PATH"
+
+
+def _staged() -> str:
+    """What VoiceStudio's own backend.json says of the server, for a refusal."""
+    folder = os.environ.get("APPDATA")
+    if not folder:
+        return ""
+    try:
+        said = json.loads((Path(folder) / "VoiceStudio" / "backend.json").read_text(
+            encoding="utf-8"))
+    except (OSError, ValueError):
+        return "backend.json is not there to read"
+    if not isinstance(said, dict):
+        return ""
+    where = next((said[k] for k in ("address", "url", "base", "port") if said.get(k)),
+                 None)
+    return f"backend.json says stage {said.get('stage')!r}" + (
+        f" at {where}" if where else "")
+
+
+def _started(binary: str) -> None:
+    """The CLI run once, left running on its own and with no window (§PW740)."""
+    how: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
+                 "stderr": subprocess.DEVNULL, "close_fds": True}
+    if sys.platform == "win32":  # pragma: no cover - platform-specific
+        how["creationflags"] = (subprocess.CREATE_NO_WINDOW
+                                | subprocess.CREATE_NEW_PROCESS_GROUP)
+    else:
+        how["start_new_session"] = True
+    subprocess.Popen([binary, *WAKE_ARGS], **how)
+
+
+def wake(base: str, root) -> None:
+    """Start the backend where it does not answer, and wait until it does."""
+    if up(base):
+        return
+    binary, looked = cli(root)
+    if binary is None:
+        raise PolyweaveError(
+            "fetch.service-error",
+            f"VoiceStudio could not be reached at {base}, and there is no CLI to start "
+            f"it: {looked} found none",
+            "install VoiceStudio, set [paths] voicestudio or $VOICESTUDIO_CLI to its "
+            "CLI, or start it by hand",
+        )
+    try:
+        _started(binary)
+    except OSError as exc:
+        raise PolyweaveError(
+            "fetch.service-error", f"VoiceStudio's CLI at {binary} would not start",
+            "point [paths] voicestudio or $VOICESTUDIO_CLI at the CLI, or start "
+            "VoiceStudio by hand", detail=str(exc)) from exc
+    began = time.monotonic()
+    while time.monotonic() - began < WAKE_S:
+        if up(base):
+            return
+        time.sleep(WAKE_EVERY)
+    if up(base):
+        return
+    raise PolyweaveError(
+        "fetch.service-error",
+        f"VoiceStudio did not answer at {base} within {WAKE_S:g}s of starting {binary}",
+        "set base under the service to the address VoiceStudio serves on, or start it "
+        "by hand and ask again",
+        detail=_staged(),
     )
 
 
@@ -158,5 +272,5 @@ SERVICE = S.Service(
     name="voicestudio", media=("speech",), hosts=("voicestudio",),
     submit=submit, deliver=deliver,
     free=True, answers="wav", applies=("speed",), directs=("seed", "instruct"),
-    keyless=True,
+    keyless=True, up=up, wake=wake,
 )

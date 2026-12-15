@@ -40,11 +40,13 @@ class Server:
     """VoiceStudio as a test sees it: each form sent, and a WAV for every line."""
 
     def __init__(self, wav: bytes):
-        self.wav, self.sent = wav, []
+        self.wav, self.sent, self.down = wav, [], False
 
     def send(self, url, *, method="GET", data=None, headers=None, timeout=0):
         import json
 
+        if self.down:
+            raise client.Unreached("connection refused")
         if url.endswith(voicestudio.MODELS):
             return client.Answer(200, json.dumps(MODELS).encode(), {})
         fields = dict(re.findall(rb'name="([^"]+)"\r\n\r\n(.*?)\r\n', data))
@@ -246,9 +248,102 @@ def test_a_server_off_this_machine_needs_its_key(tmp_path, server):
     assert server.sent == []
 
 
+@pytest.fixture
+def closed(tmp_path, server, monkeypatch):
+    """§PW739: the backend closed itself, and a CLI is there to start it again."""
+    binary = tmp_path / "voicestudio.exe"
+    binary.write_bytes(b"")
+    monkeypatch.setenv("VOICESTUDIO_CLI", str(binary))
+    monkeypatch.setattr(voicestudio, "WAKE_EVERY", 0.0)
+    started = []
+
+    def start(found):
+        started.append(found)
+        server.down = False
+
+    monkeypatch.setattr(voicestudio, "_started", start)
+    server.down = True
+    return started
+
+
+def test_a_closed_backend_is_started_once_and_the_take_goes_through(
+    tmp_path, server, closed
+):
+    done = sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert [one["out"] for one in done["voiced"]] == [TAKE]
+    assert closed == [str(tmp_path / "voicestudio.exe")]
+    assert len(server.sent) == 1
+
+
+def test_a_plan_says_the_backend_is_down_and_starts_nothing(tmp_path, server, closed):
+    plan = sound_buy.lines(script="script.json", root=str(tmp_path))
+    assert plan["backend"] == {"base": "http://127.0.0.1:3900", "up": False}
+    assert closed == []
+    server.down = False
+    assert sound_buy.lines(script="script.json", root=str(tmp_path))["backend"]["up"]
+
+
+def test_the_project_named_cli_is_the_one_started(tmp_path, server, closed):
+    own = tmp_path / "tools" / "vs.exe"
+    own.parent.mkdir()
+    own.write_bytes(b"")
+    (tmp_path / "polyweave.toml").write_text(
+        LOCAL + '[paths]\nvoicestudio = "tools/vs.exe"\n', encoding="utf-8")
+    sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert closed == [str(own)]
+
+
+def test_no_cli_keeps_the_refusal_and_names_where_it_looked(
+    tmp_path, server, closed, monkeypatch
+):
+    monkeypatch.delenv("VOICESTUDIO_CLI")
+    monkeypatch.setattr(voicestudio.shutil, "which", lambda word: None)
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert refused.value.code == "fetch.service-error"
+    assert "voicestudio on PATH found none" in refused.value.message
+    assert closed == [] and server.sent == []
+    assert purchase.read(tmp_path) == [] and purchase.owed(tmp_path) == []
+
+
+def test_a_backend_that_never_answers_is_refused_with_how_long_and_its_stage(
+    tmp_path, server, closed, monkeypatch
+):
+    monkeypatch.setattr(voicestudio, "_started", lambda found: closed.append(found))
+    monkeypatch.setattr(voicestudio, "WAKE_S", 0.0)
+    appdata = tmp_path / "appdata"
+    (appdata / "VoiceStudio").mkdir(parents=True)
+    (appdata / "VoiceStudio" / "backend.json").write_text(
+        '{"stage": "starting", "address": "http://127.0.0.1:3901"}', encoding="utf-8")
+    monkeypatch.setenv("APPDATA", str(appdata))
+    with pytest.raises(PolyweaveError) as refused:
+        sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
+    assert "within 0s" in refused.value.message
+    assert "'starting'" in refused.value.detail and "3901" in refused.value.detail
+    assert len(closed) == 1 and server.sent == []
+
+
+def test_a_server_off_this_machine_is_never_started(tmp_path):
+    woken = []
+    adapter = S.Service(
+        name="far", media=("speech",), hosts=(), free=True,
+        submit=lambda order: None, deliver=lambda *a: None,
+        up=lambda base: False, wake=lambda base, root: woken.append(base))
+    order = S.Order(service="far", base="https://studio.example", key="k", price=0.0,
+                    asked={}, root=tmp_path)
+    with pytest.raises(PolyweaveError):
+        S.buy(adapter, order)
+    assert woken == []
+    assert S.on_this_machine("http://localhost:3900")
+    assert S.on_this_machine("http://[::1]:3900")
+    assert not S.on_this_machine("https://studio.example")
+
+
 def test_a_wav_answer_is_written_as_the_mp3_the_take_names(tmp_path, server):
-    """PW738: VoiceStudio answers WAV; an urdido take is an mp3, transcoded, not a KeyError."""
-    (tmp_path / "script.json").write_text(SCRIPT.replace("{key}.wav", "{key}.mp3"), encoding="utf-8")
+    """PW738: VoiceStudio answers WAV; an urdido take is an mp3, transcoded, not a
+    KeyError."""
+    (tmp_path / "script.json").write_text(
+        SCRIPT.replace("{key}.wav", "{key}.mp3"), encoding="utf-8")
     done = sound_buy.lines(script="script.json", spend=True, root=str(tmp_path))
     assert [one["out"] for one in done["voiced"]] == ["narration/pt_BR/intro.mp3"]
     body = (tmp_path / "narration/pt_BR/intro.mp3").read_bytes()
