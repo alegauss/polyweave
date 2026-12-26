@@ -14,7 +14,7 @@ from polyweave.layers.sound import sound
 from test_sound import RATE, tone, written
 
 
-def unheard(path, vocabulary=(), language=None):
+def unheard(path, vocabulary=(), language=None, transcriber=None):
     """The transcription where faster-whisper is not installed."""
     return None
 
@@ -60,7 +60,7 @@ def test_a_misread_name_is_named_and_the_worlds_names_are_expected(
 ):
     asked = {}
 
-    def heard(path, vocabulary=(), language=None):
+    def heard(path, vocabulary=(), language=None, transcriber=None):
         asked["vocabulary"] = list(vocabulary)
         return "Hold fast, Captain Aida."
 
@@ -94,7 +94,7 @@ def test_a_take_is_transcribed_in_the_language_its_record_names(
 
     asked = {}
 
-    def heard(path, vocabulary=(), language=None):
+    def heard(path, vocabulary=(), language=None, transcriber=None):
         asked["language"] = language
         return "Aguente firme"
 
@@ -170,7 +170,7 @@ def test_a_lines_audio_tags_are_directions_not_words(tmp_path, monkeypatch):
     """§PW668: Dumont's eleven_v3 take performed [excited] and [laughs] and failed."""
     from polyweave.kernel import provenance
 
-    def heard(path, vocabulary=(), language=None):
+    def heard(path, vocabulary=(), language=None, transcriber=None):
         return "Welcome back, friend."
 
     monkeypatch.setattr(sound, "_transcribed", heard)
@@ -199,7 +199,7 @@ def test_timed_words_are_answered_kept_with_the_take_and_read_back(
     """§PW703: a video's callouts are placed by when each word is said."""
     heard_times = []
 
-    def timed(path, vocabulary=(), language=None):
+    def timed(path, vocabulary=(), language=None, transcriber=None):
         heard_times.append(path)
         return {"text": "Hold fast", "words": [
             {"word": "Hold", "start": 0.5, "end": 0.8, "probability": 0.9},
@@ -219,6 +219,26 @@ def test_timed_words_are_answered_kept_with_the_take_and_read_back(
     assert moved["words_cached"] is False and len(heard_times) == 2
 
 
+def test_a_project_names_the_model_its_takes_are_heard_with(tmp_path, monkeypatch):
+    """§PW742: and a take heard by another model is heard again."""
+    asked = []
+
+    def timed(path, vocabulary=(), language=None, transcriber=None):
+        asked.append(transcriber)
+        return {"text": "Go", "words": [
+            {"word": "Go", "start": 0.5, "end": 0.8, "probability": 0.9}]}
+
+    monkeypatch.setattr(sound, "_transcribed", timed)
+    take(tmp_path / "t.wav")
+    sound.spoken("t.wav", text="Go", root=str(tmp_path))
+    (tmp_path / "polyweave.toml").write_text(
+        '[voice]\ntranscriber = "large-v3-turbo"\n', encoding="utf-8")
+    for cached in (False, True):
+        said = sound.spoken("t.wav", text="Go", root=str(tmp_path))
+        assert said["words_cached"] is cached
+    assert asked == [sound.TRANSCRIBER, "large-v3-turbo"]
+
+
 def test_an_untimed_transcription_keeps_no_words_file(tmp_path, monkeypatch):
     monkeypatch.setattr(sound, "_transcribed", lambda *a, **k: "Hold fast")
     take(tmp_path / "t.wav")
@@ -229,7 +249,7 @@ def test_an_untimed_transcription_keeps_no_words_file(tmp_path, monkeypatch):
 
 def test_each_word_of_the_line_says_how_sure_its_time_is(tmp_path, monkeypatch):
     """§PW703: an uncertain match is a suggestion for a person, never a placed time."""
-    def timed(path, vocabulary=(), language=None):
+    def timed(path, vocabulary=(), language=None, transcriber=None):
         return {"text": "O word press nasceu em dois mil e tres", "words": [
             {"word": w, "start": s, "end": s + 0.3, "probability": 0.9}
             for w, s in (("O", 0.1), ("word", 0.5), ("press", 0.8), ("nasceu", 1.2),

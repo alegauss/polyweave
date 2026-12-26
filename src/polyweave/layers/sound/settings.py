@@ -57,6 +57,9 @@ TABLES: dict[str, Any] = {
         # one heard any other way is uncertain, never a time a callout is placed by
         # (§PW703).
         "aliases": {},
+        # The faster-whisper model a take is heard with (§PW742): empty is "base", which
+        # is quick and mishears languages other than English more than "large-v3-turbo".
+        "transcriber": "",
         # The free rung a line is drafted on before a character is billed (§PW324):
         # "piper" with `draft_model` (a downloaded .onnx), or "espeak-ng" with
         # `draft_voice` (such as "pt-br"). Empty takes the first one installed.

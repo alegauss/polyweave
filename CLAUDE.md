@@ -10,7 +10,9 @@ one verdict page, which is what lets them be judged together.
 
 The plugin is Python under `src/polyweave`, its tests are in `tests/`, and the gates are
 `python tools/gate.py` (pytest, keeping its log in `.polyweave/gate/` and saying which
-engine's tests skipped) and `python -m ruff check .` from the repository root. What is
+engine's tests skipped) and `python -m ruff check .` from the repository root. On the
+owner's desk the gate runs itself in the VMware guest; never run pytest or `--host` there,
+since the Godot windows take the desk. What is
 still open is `docs/ROADMAP.md`; do not type a status here, it goes stale.
 
 Shipping a roadmap line rewrites `docs/ROADMAP.md`, and `site/src/lib/roadmap.generated.ts`

@@ -15,6 +15,14 @@ drawn; a run left in the background is known only to whoever read the tail of it
 - a lock is held while it runs, since two overlapping runs share `.polyweave/` and
   Shio measured a false red of three errors from exactly that.
 
+**On a desk with the VMware guest it runs there** (§PW743). A full gate opens Godot
+windows for a quarter of an hour over whoever is at the machine, so on a Windows machine
+with winwright's guest runner beside it the call is handed to `tools/gate-vm.cmd`, whose
+logs come back to `TestResults/vm`. Where the runner cannot reach the guest, as
+without its credentials file, it says so and fails: it never falls back to this desk.
+`--host` runs it here. The guest itself, CI and a machine without the runner run it
+where they are.
+
 The window's tests run here too (§PW303), so one gate covers both halves: where `gui/`
 is installed, its typecheck, build and vitest run after pytest, into `gui.log`, and the
 last line says how they went. Where node or `gui/node_modules` is missing, the line says
@@ -314,7 +322,39 @@ def skipped_for_godot(report: Path) -> list[str]:
     return found
 
 
+#: Run the gate on this machine even where the guest could take it.
+ON_HOST = "--host"
+
+
+def guest(argv: list[str], env, windows: bool) -> list[str] | None:
+    """The command that runs this gate in the VMware guest, or None where it runs here.
+
+    `tools/gate-guest.cmd` sets `POLYWEAVE_GATE_GODOT_ALONE`, so the guest never
+    hands its own run on, and CI has no desk to protect. The guest's gate is whole and
+    takes no pytest argument, so `main` refuses a call that names some.
+    """
+    if not windows or ON_HOST in argv or env.get("CI"):
+        return None
+    if env.get("POLYWEAVE_GATE_GODOT_ALONE"):
+        return None
+    winwright = Path(env.get("WINWRIGHT_HOME") or ROOT.parent / "winwright")
+    if not (winwright / "tools" / "run-tests-vm.ps1").is_file():
+        return None
+    return ["cmd", "/c", str(ROOT / "tools" / "gate-vm.cmd")]
+
+
 def main(argv: list[str]) -> int:
+    handed = guest(argv, os.environ, sys.platform == "win32")
+    if handed and argv:
+        print("gate: this machine's gate runs in the VMware guest, which takes no "
+              f"pytest argument; drop {' '.join(argv)}, or add {ON_HOST} to run it on "
+              "this desk", file=sys.stderr)
+        return 2
+    if handed:
+        print("gate: running in the VMware guest (tools/gate-vm.cmd); its logs come "
+              f"back to TestResults/vm. {ON_HOST} runs it on this desk.", flush=True)
+        return subprocess.run(handed, cwd=ROOT, check=False).returncode
+    argv = [one for one in argv if one != ON_HOST]
     try:
         held = lock()
     except Held as busy:

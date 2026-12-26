@@ -261,6 +261,8 @@ trim         = true                # cut a bought take's silence to the bounds a
 interjections = ["uhuu", "vamo"]   # said however a transcription spells them (PW414)
 aliases = { WordPress = ["word press"] }  # a word's declared spellings: a timed word
                                    # heard so is an alias, any other uncertain (PW703)
+transcriber  = "large-v3-turbo"    # the faster-whisper model a take is heard with; empty
+                                   # is "base", quick and worse outside English (PW742)
 draft_engine = "piper"             # the free rung: piper or espeak-ng (PW324)
 draft_model  = "tools/voices/pt_BR-faber-medium.onnx"  # piper's downloaded model
 draft_voice  = "pt-br"             # espeak-ng's voice

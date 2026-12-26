@@ -562,6 +562,7 @@
 - ✅ **PW735** **voice.lines plans a free local engine at a price of zero and says nothing of the hours its takes will take** — A free voice.lines plan gives each line's seconds and the set's, at the median pace of the engine's earlier takes, or says none exist (design recorded in `docs/specs/project-config.md`).
 - ✅ **PW738** **voice.lines crashes with KeyError '.mp3' when a VoiceStudio take answered as WAV is written to an mp3 target** — A VoiceStudio take answered as WAV is written to the mp3 its out names; a suffix polyweave cannot write is refused as sound.unknown-format.
 - ✅ **PW739** **voice.lines refuses every VoiceStudio take once its headless backend closed itself; the remedy is to start it by hand** — A take finding VoiceStudio closed runs its CLI once with no window and waits for it; a plan reports backend up, and a refusal says where it looked or how long.
+- ✅ **PW742** **A take is always heard by the base transcriber, which writes 'lecoricula' for 'lê currículo'** — [voice] transcriber names the faster-whisper model a take is heard with, base where empty, and a take heard by another model is heard again.
 
 ## Block Q — Words held to the world
 
@@ -668,6 +669,7 @@
 - ✅ **PW678** **a file borrowed after sound.loop cut it records only its scratch path: no origin service, original or derivation step** — sound.loop records its track, and a borrowed file keeps its maker, original and step, which provenance.credits says as one chain (design recorded in `docs/specs/provenance.md`).
 - ✅ **PW710** **A web capture cannot declare and reset the clean product instance it films** — capture.instance plans, resets and runs a declared Compose project only on call, and a visit naming it waits for it and records the containers it filmed (design recorded in `docs/specs/video.md`).
 - ✅ **PW711** **Recorded credits cannot be exported as a bounded video description with chapter times** — store.description writes a bounded description with chapters, keeping required credits whole, grouping the rest, and refusing rather than truncating (design recorded in `docs/specs/video.md`).
+- ✅ **PW743** **The gate CLAUDE.md names opens Godot windows over the person at the host, though a guest is set up** — tools/gate.py hands itself to the VMware guest where winwright's runner is, and fails rather than fall back; --host, CI and the guest run it in place.
 
 ## Block U — A window on everything a project governs
 

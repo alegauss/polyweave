@@ -669,6 +669,11 @@ def _span(path: str | Path) -> tuple[float, float, float]:
     return first, last, len(mono) / rate
 
 
+#: The faster-whisper model a take is heard with where the project names no other in
+#: `[voice] transcriber` (§PW742). It is quick, and it mishears Portuguese: it wrote
+#: "lecoricula" for "lê currículo", where `large-v3-turbo` heard every word.
+TRANSCRIBER = "base"
+
 #: The models that read a `[bracketed]` word as a direction to the voice and do not say
 #: it, such as `[excited]` or `[laughs]` (§PW668).
 DIRECTED = ("eleven_v3",)
@@ -679,7 +684,7 @@ DIRECTION = re.compile(r"\[[^\[\]]*\]")
 
 def speech(
     path: str | Path, text: str, vocabulary=(), language=None, interjections=(),
-    directions=False, heard=None, aliases=None,
+    directions=False, heard=None, aliases=None, transcriber=TRANSCRIBER,
 ) -> dict:
     """What a spoken take measures against its line (§PW323).
 
@@ -695,7 +700,8 @@ def speech(
 
     Where the transcription times its words, `words` lists each with its `start` and
     `end` in seconds (§PW703), what a video's spoken callouts are placed by. `heard`
-    is a transcription already made of these bytes, which is then not made again.
+    is a transcription already made of these bytes, which is then not made again, and
+    `transcriber` the faster-whisper model that makes one (§PW742).
     """
     tags = DIRECTION.findall(text) if directions else []
     if tags:
@@ -711,7 +717,7 @@ def speech(
         **({"directions": tags} if tags else {}),
     }
     if heard is None:
-        heard = _transcribed(Path(path), vocabulary, language)
+        heard = _transcribed(Path(path), vocabulary, language, transcriber)
     if heard is None:
         found["said"] = None
         found["unheard"] = "faster-whisper is not installed; the words go unchecked"
@@ -727,7 +733,9 @@ def speech(
     return found
 
 
-def _transcribed(path: Path, vocabulary=(), language=None) -> dict | None:
+def _transcribed(
+    path: Path, vocabulary=(), language=None, transcriber=TRANSCRIBER,
+) -> dict | None:
     """What a local speech-to-text model hears, with each word's time, or None where
     there is none.
 
@@ -741,7 +749,7 @@ def _transcribed(path: Path, vocabulary=(), language=None) -> dict | None:
         from faster_whisper import WhisperModel
     except ImportError:
         return None
-    model = WhisperModel("base", device="cpu", compute_type="int8")
+    model = WhisperModel(transcriber, device="cpu", compute_type="int8")
     parts, _ = model.transcribe(
         str(path), initial_prompt=", ".join(vocabulary) or None, language=language,
         word_timestamps=True,
@@ -865,6 +873,7 @@ def expected(where: Path, config) -> dict:
         "language": language_of(locale) if locale else None,
         "interjections": tuple(config.get("voice.interjections") or ()),
         "aliases": dict(config.get("voice.aliases") or {}),
+        "transcriber": str(config.get("voice.transcriber") or TRANSCRIBER),
         "directions": (record.get("engine") or {}).get("model") in DIRECTED,
     }
 
@@ -930,7 +939,8 @@ def spoken(
         before = json.loads(kept.read_text(encoding="utf-8"))
         if (before.get("sha256") == digest
                 and before.get("language") == asked["language"]
-                and before.get("vocabulary") == list(asked["vocabulary"])):
+                and before.get("vocabulary") == list(asked["vocabulary"])
+                and before.get("transcriber", TRANSCRIBER) == asked["transcriber"]):
             heard = {"text": before["text"], "words": before["words"]}
     except (OSError, ValueError, KeyError):
         heard = None
@@ -942,6 +952,7 @@ def spoken(
                 "take": provenance.relative(where, here), "sha256": digest,
                 "language": asked["language"],
                 "vocabulary": list(asked["vocabulary"]),
+                "transcriber": asked["transcriber"],
                 "text": found["said"]["heard"], "words": found["words"],
             }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         timed = {"words_file": provenance.relative(kept, here),

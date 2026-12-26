@@ -155,10 +155,8 @@ describe.skipIf(!existsSync(MAIN))('the window, as a person drives it', () => {
     const page = await launch('en')
     await open(page, root)
     await choose(page, /^Sounds/, /^audio\/calm\.wav/)
-    const audio = page.locator('audio')
-    await audio.waitFor()
-    // The shell has no DOM types: the element is read for the one property asked.
-    expect(await audio.evaluate((element) => (element as unknown as { loop: boolean }).loop)).toBe(true)
+    // The player shows before its brief is read, and only the brief says it loops.
+    await page.locator('audio[loop]').waitFor()
   })
 
   it('opens the decision screen on the card an item is judged on, in no frame', async () => {

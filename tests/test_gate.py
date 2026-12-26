@@ -61,6 +61,28 @@ def test_the_tests_skipped_for_godot_are_named_to_run_again_alone(gate, tmp_path
         "tests/test_vfx.py::test_a[x]", "tests/test_vfx.py::TestFilm::test_b"]
 
 
+def test_a_desk_with_the_guest_sends_its_gate_there(gate, tmp_path):
+    """§PW743: twenty Godot windows opened over the person at the host."""
+    home = tmp_path / "ww"
+    env = {"WINWRIGHT_HOME": str(home)}
+    assert gate.guest([], env, True) is None  # no runner on this machine
+    (home / "tools").mkdir(parents=True)
+    (home / "tools" / "run-tests-vm.ps1").write_text("", encoding="utf-8")
+    # Credentials or not: the runner refuses, and the desk is never taken.
+    assert gate.guest([], env, True)[-1].endswith("gate-vm.cmd")
+    assert gate.guest(["--host"], env, True) is None
+    assert gate.guest([], env, False) is None
+    assert gate.guest([], {**env, "CI": "true"}, True) is None
+    # tools/gate-guest.cmd sets this: the guest runs the gate it was handed.
+    assert gate.guest([], {**env, "POLYWEAVE_GATE_GODOT_ALONE": "1"}, True) is None
+
+
+def test_the_guest_gate_refuses_pytest_arguments(gate, monkeypatch, capsys):
+    monkeypatch.setattr(gate, "guest", lambda *a: ["never", "run"])
+    assert gate.main(["-k", "speech"]) == 2
+    assert "--host" in capsys.readouterr().err
+
+
 #: What xdist printed on 2026-10-17, the one crash in the kept red logs (§PW524).
 CRASH = (
     "[gw5] node down: Not properly terminated\n"
