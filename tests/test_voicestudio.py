@@ -7,6 +7,7 @@ each request carried and answer it with a real WAV and the server's licence regi
 from __future__ import annotations
 
 import re
+import shutil
 
 import pytest
 
@@ -339,6 +340,8 @@ def test_a_server_off_this_machine_is_never_started(tmp_path):
     assert not S.on_this_machine("https://studio.example")
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None,
+                    reason="ffmpeg absent: it writes the take's mp3")
 def test_a_wav_answer_is_written_as_the_mp3_the_take_names(tmp_path, server):
     """PW738: VoiceStudio answers WAV; an urdido take is an mp3, transcoded, not a
     KeyError."""

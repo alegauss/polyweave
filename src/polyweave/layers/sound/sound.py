@@ -900,6 +900,10 @@ def spoken(
     text: Annotated[str, Param("the line it should say; its record's where unset")] = (
         None
     ),
+    transcriber: Annotated[
+        str, Param("the model that hears it, for a second opinion; the project's where "
+                   "unset")
+    ] = None,
     root: Annotated[str, Param("the project the path resolves against")] = ".",
 ) -> dict:
     """A spoken take held to its line and the project's `[voice]` bounds (§PW323).
@@ -933,6 +937,11 @@ def spoken(
 
     asked = expected(where, config)
     kept = where.with_name(where.name + ".words.json")
+    if transcriber and transcriber != asked["transcriber"]:
+        # A second opinion is kept apart, so it never replaces the project's hearing.
+        asked["transcriber"] = transcriber
+        named = "".join(c if c.isalnum() or c in "-_." else "-" for c in transcriber)
+        kept = where.with_name(f"{where.name}.{named}.words.json")
     digest = provenance.sha256_of(where)[0]
     heard = None
     try:

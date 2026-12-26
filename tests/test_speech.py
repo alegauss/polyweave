@@ -271,3 +271,25 @@ def test_each_word_of_the_line_says_how_sure_its_time_is(tmp_path, monkeypatch):
     [suggested] = said["uncertain"]
     assert suggested["word"] == "2003" and suggested["heard"] == "dois mil e três"
     assert suggested["start"] == 1.8
+
+
+def test_a_second_opinion_is_kept_beside_the_projects_hearing(tmp_path, monkeypatch):
+    """§PW744: one call names its own model, and the first hearing stays as it was."""
+    asked = []
+
+    def heard(path, vocabulary=(), language=None, transcriber=None):
+        asked.append(transcriber)
+        word = {"word": transcriber, "start": 0.5, "end": 0.9, "probability": 0.9}
+        return {"text": transcriber, "words": [word]}
+
+    monkeypatch.setattr(sound, "_transcribed", heard)
+    take(tmp_path / "t.wav")
+    root = str(tmp_path)
+    sound.spoken("t.wav", text="Hold", root=root)
+    second = sound.spoken("t.wav", text="Hold", transcriber="org/turbo", root=root)
+    assert second["words_file"] == "t.wav.org-turbo.words.json"
+    first = sound.spoken("t.wav", text="Hold", root=root)
+    again = sound.spoken("t.wav", text="Hold", transcriber="org/turbo", root=root)
+    assert asked == ["base", "org/turbo"]
+    assert first["words_cached"] and first["words"][0]["word"] == "base"
+    assert again["words_cached"] and again["words"][0]["word"] == "org/turbo"

@@ -563,6 +563,7 @@
 - ✅ **PW738** **voice.lines crashes with KeyError '.mp3' when a VoiceStudio take answered as WAV is written to an mp3 target** — A VoiceStudio take answered as WAV is written to the mp3 its out names; a suffix polyweave cannot write is refused as sound.unknown-format.
 - ✅ **PW739** **voice.lines refuses every VoiceStudio take once its headless backend closed itself; the remedy is to start it by hand** — A take finding VoiceStudio closed runs its CLI once with no window and waits for it; a plan reports backend up, and a refusal says where it looked or how long.
 - ✅ **PW742** **A take is always heard by the base transcriber, which writes 'lecoricula' for 'lê currículo'** — [voice] transcriber names the faster-whisper model a take is heard with, base where empty, and a take heard by another model is heard again.
+- ✅ **PW744** **A take's second opinion replaces the project's transcriber for every take** — sound.speech takes a transcriber for one call and keeps that hearing beside the project's, which stays cached.
 
 ## Block Q — Words held to the world
 

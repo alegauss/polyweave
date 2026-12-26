@@ -229,7 +229,9 @@ words from the take's record where `text` is unset) answers:
   heard as a spelling `[voice] aliases` declares for it (`{ WordPress = ["word
   press"] }`) or it is an interjection, `uncertain` otherwise, with no time. The model
   that hears is `[voice] transcriber`, a faster-whisper name such as `large-v3-turbo`,
-  or `base` where it is empty; a take heard by another model is heard again (§PW742). What was
+  or `base` where it is empty; a take heard by another model is heard again (§PW742).
+  `transcriber` asks one model for one call, a second opinion kept beside the first as
+  `<take>.<model>.words.json` (§PW744). What was
   heard in an uncertain word's place is in `uncertain` with its time, a suggestion for
   a person and never a time a callout is placed by.
 

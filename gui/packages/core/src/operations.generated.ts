@@ -2556,6 +2556,8 @@ export interface SoundSpeechArgs {
   take: string
   /** the line it should say; its record's where unset */
   text?: string
+  /** the model that hears it, for a second opinion; the project's where unset */
+  transcriber?: string
   /** the project the path resolves against; default "." */
   root?: string
 }
